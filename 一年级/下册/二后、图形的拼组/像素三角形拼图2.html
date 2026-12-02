@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -19,7 +19,7 @@
         .level-info p { color: #666; font-size: 14px; }
         .target-area { background: rgba(255, 255, 255, 0.95); border-radius: 12px; padding: 12px; margin-bottom: 10px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
         .target-area h3 { color: #333; margin-bottom: 8px; font-size: 14px; }
-        .target-canvas { width: 180px; height: 180px; margin: 0 auto; background: #f8f9fa; border-radius: 10px; position: relative; border: 2px dashed #ccc; display: flex; align-items: center; justify-content: center; }
+        .target-canvas { width: 180px; height: 180px; margin: 0 auto; background: #f8f9fa; border-radius: 10px; position: relative; border: 2px dashed #ccc; }
         .game-canvas { flex: 1; min-height: 300px; background: rgba(255, 255, 255, 0.95); border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
         .canvas-area { width: 100%; height: 100%; position: relative; }
         .top-bar { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 15px; z-index: 100; }
@@ -45,11 +45,12 @@
         .btn-small { padding: 8px 15px; font-size: 12px; border-radius: 15px; margin: 2px; }
         .btn-add { background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%); }
         .btn-clear { background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%); }
+        .tri-icon { display: inline-block; width: 0; height: 0; margin-right: 4px; vertical-align: middle; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid #fff; }
         .level-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 9999; }
         .level-modal.show { display: flex; }
         .level-content { background: white; padding: 40px; border-radius: 20px; text-align: center; animation: popIn 0.5s ease; max-width: 450px; }
         @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        .level-content h1 { font-size: 36px; margin-bottom: 15px; }
+        .level-content h1 { font-size: 34px; margin-bottom: 15px; }
         .level-content .emoji { font-size: 80px; margin-bottom: 15px; }
         .level-content p { font-size: 18px; color: #666; margin-bottom: 25px; }
         .level-content .time { font-size: 24px; color: #667eea; font-weight: bold; margin-bottom: 25px; }
@@ -66,7 +67,7 @@
         .final-stats p { margin: 8px 0; }
         @keyframes placeSuccess { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
         .place-success { animation: placeSuccess 0.3s ease; }
-        
+
         .triangle-block {
             position: absolute;
             width: 0;
@@ -75,65 +76,65 @@
             border-right: 10px solid transparent;
             border-bottom: 18px solid #ff6b6b;
             cursor: grab;
-            transition: transform 0.1s;
             z-index: 10;
             filter: drop-shadow(0 0 3px rgba(255,107,107,0.5));
-        }
-        .triangle-block.upside-down {
-            border-left: 10px solid transparent;
-            border-right: 10px solid transparent;
-            border-top: 18px solid #ff6b6b;
-            border-bottom: none;
         }
         .triangle-block:active { cursor: grabbing; transform: scale(1.2); }
         .triangle-block.dragging { z-index: 1000; opacity: 0.8; }
         .triangle-block.placed { cursor: default; filter: drop-shadow(0 0 8px rgba(255,107,107,0.8)); z-index: 5; }
-        
-        .triangle-target-grid {
-            display: grid;
-            gap: 1px;
-            background: #ddd;
-            padding: 2px;
-            border-radius: 4px;
-        }
-        .triangle-target-cell {
+
+        .triangle-slot {
+            position: absolute;
             width: 20px;
             height: 18px;
-            background: #f0f0f0;
+            background: rgba(0,0,0,0.06);
+            border: none;
+            pointer-events: none;
             clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
         }
-        .triangle-target-cell.upside-down {
-            clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-        }
-        .triangle-target-cell.filled {
-            background: #ff6b6b;
-            filter: drop-shadow(0 0 3px rgba(255,107,107,0.5));
-        }
-        
-        .controls { 
-            position: absolute; 
-            bottom: 5px; 
-            left: 50%; 
-            transform: translateX(-50%); 
-            display: flex; 
-            gap: 5px; 
+        .triangle-slot.filled { background: #ff6b6b; }
+
+        .controls {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 5px;
+            max-width: 98%;
             z-index: 50;
+        }
+
+        /* 庆祝彩纸 */
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 40000;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
         }
     </style>
 </head>
 <body>
     <div class="start-screen" id="startScreen">
         <h1>🔺 三角形像素拼图大作战</h1>
-        <p>双人竞速拼图游戏<br>用三角形像素方块拼出各种图案！<br>从简单到困难，挑战你的空间想象力</p>
+        <p>双人竞速拼图游戏<br>用尖头朝上的三角形像素，拼出各种图案！<br>从简单到困难，挑战你的空间想象力</p>
         <div class="level-preview" id="levelPreview">
-            <div class="level-card" onclick="startLevel(1)"><div class="emoji">🔺</div><div class="name">第1关<br>金字塔</div><div class="difficulty">★☆☆ 简单 (15块)</div></div>
-            <div class="level-card" onclick="startLevel(2)"><div class="emoji">🏔️</div><div class="name">第2关<br>山峰</div><div class="difficulty">★☆☆ 简单 (24块)</div></div>
-            <div class="level-card" onclick="startLevel(3)"><div class="emoji">🌲</div><div class="name">第3关<br>松树</div><div class="difficulty">★★☆ 中等 (35块)</div></div>
-            <div class="level-card" onclick="startLevel(4)"><div class="emoji">🎄</div><div class="name">第4关<br>圣诞树</div><div class="difficulty">★★☆ 中等 (42块)</div></div>
-            <div class="level-card" onclick="startLevel(5)"><div class="emoji">🏠</div><div class="name">第5关<br>尖顶屋</div><div class="difficulty">★★☆ 中等 (48块)</div></div>
-            <div class="level-card" onclick="startLevel(6)"><div class="emoji">🦊</div><div class="name">第6关<br>狐狸头</div><div class="difficulty">★★☆ 中等 (52块)</div></div>
-            <div class="level-card" onclick="startLevel(7)"><div class="emoji">👑</div><div class="name">第7关<br>皇冠</div><div class="difficulty">★★★ 困难 (58块)</div></div>
-            <div class="level-card" onclick="startLevel(8)"><div class="emoji">⭐</div><div class="name">第8关<br>六角星</div><div class="difficulty">★★★ 困难 (72块)</div></div>
+            <div class="level-card" onclick="startLevel(1)"><div class="emoji">🔺</div><div class="name">第1关<br>金字塔</div><div class="difficulty">★☆☆ 简单 (16块)</div></div>
+            <div class="level-card" onclick="startLevel(2)"><div class="emoji">🏔️</div><div class="name">第2关<br>山峰</div><div class="difficulty">★☆☆ 简单 (25块)</div></div>
+            <div class="level-card" onclick="startLevel(3)"><div class="emoji">🌲</div><div class="name">第3关<br>松树</div><div class="difficulty">★★☆ 中等 (34块)</div></div>
+            <div class="level-card" onclick="startLevel(4)"><div class="emoji">🎄</div><div class="name">第4关<br>圣诞树</div><div class="difficulty">★★☆ 中等 (47块)</div></div>
+            <div class="level-card" onclick="startLevel(5)"><div class="emoji">🏠</div><div class="name">第5关<br>尖顶屋</div><div class="difficulty">★★☆ 中等 (53块)</div></div>
+            <div class="level-card" onclick="startLevel(6)"><div class="emoji">⭐</div><div class="name">第6关<br>星星</div><div class="difficulty">★★★ 困难 (53块)</div></div>
+            <div class="level-card" onclick="startLevel(7)"><div class="emoji">❤️</div><div class="name">第7关<br>爱心</div><div class="difficulty">★★★ 困难 (58块)</div></div>
+            <div class="level-card" onclick="startLevel(8)"><div class="emoji">👑</div><div class="name">第8关<br>皇冠</div><div class="difficulty">★★★ 困难 (69块)</div></div>
         </div>
         <button class="btn" onclick="startGame()">开始游戏</button>
     </div>
@@ -153,7 +154,7 @@
             </div>
             <div class="level-info">
                 <h3 id="levelName1">金字塔</h3>
-                <p id="levelDesc1">用三角形像素方块拼出金字塔</p>
+                <p id="levelDesc1">用三角形拼出金字塔</p>
             </div>
             <div class="target-area">
                 <h3>目标图案</h3>
@@ -163,7 +164,7 @@
                 <div class="canvas-area" id="canvas1"></div>
                 <div class="shape-counter" id="counter1">剩余: 0</div>
                 <div class="controls">
-                    <button class="btn btn-small btn-add" onclick="addTriangleBlock(1)">+ 增加方块</button>
+                    <button class="btn btn-small btn-add" onclick="addTriangleBlock(1)"><span class="tri-icon"></span>增加三角形</button>
                     <button class="btn btn-small btn-clear" onclick="clearAllBlocks(1)">清空</button>
                 </div>
             </div>
@@ -177,7 +178,7 @@
             </div>
             <div class="level-info">
                 <h3 id="levelName2">金字塔</h3>
-                <p id="levelDesc2">用三角形像素方块拼出金字塔</p>
+                <p id="levelDesc2">用三角形拼出金字塔</p>
             </div>
             <div class="target-area">
                 <h3>目标图案</h3>
@@ -187,7 +188,7 @@
                 <div class="canvas-area" id="canvas2"></div>
                 <div class="shape-counter" id="counter2">剩余: 0</div>
                 <div class="controls">
-                    <button class="btn btn-small btn-add" onclick="addTriangleBlock(2)">+ 增加方块</button>
+                    <button class="btn btn-small btn-add" onclick="addTriangleBlock(2)"><span class="tri-icon"></span>增加三角形</button>
                     <button class="btn btn-small btn-clear" onclick="clearAllBlocks(2)">清空</button>
                 </div>
             </div>
@@ -225,178 +226,184 @@
     </div>
 
     <script>
-        // 三角形像素关卡 - 按难度排序
+        // 所有图案均由「尖头朝上的三角形」构成，排列在规则的矩形网格中。
         const TRIANGLE_LEVELS = [
-            { 
-                id: 1, name: '金字塔', emoji: '🔺', desc: '用三角形像素方块拼出金字塔', difficulty: '简单', pixels: 15,
+            { id: 1, name: '金字塔', emoji: '🔺', desc: '用三角形拼出金字塔', difficulty: '简单', pixels: 16,
+                grid: [
+                    [0,0,0,1,0,0,0],
+                    [0,0,1,1,1,0,0],
+                    [0,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1]
+                ]
+            },
+            { id: 2, name: '山峰', emoji: '🏔️', desc: '用三角形拼出山峰', difficulty: '简单', pixels: 25,
                 grid: [
                     [0,0,0,0,1,0,0,0,0],
-                    [0,0,0,1,0,1,0,0,0],
-                    [0,0,1,0,1,0,1,0,0],
-                    [0,1,0,1,0,1,0,1,0],
-                    [1,0,1,0,1,0,1,0,1]
+                    [0,0,0,1,1,1,0,0,0],
+                    [0,0,1,1,1,1,1,0,0],
+                    [0,1,1,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1]
                 ]
             },
-            { 
-                id: 2, name: '山峰', emoji: '🏔️', desc: '用三角形像素方块拼出山峰', difficulty: '简单', pixels: 24,
+            { id: 3, name: '松树', emoji: '🌲', desc: '用三角形拼出松树', difficulty: '中等', pixels: 34,
                 grid: [
-                    [0,0,0,0,0,1,0,0,0,0,0],
-                    [0,0,0,0,1,0,1,0,0,0,0],
-                    [0,0,0,1,0,1,0,1,0,0,0],
-                    [0,0,1,0,1,0,1,0,1,0,0],
-                    [0,1,0,1,0,1,0,1,0,1,0],
-                    [1,0,1,0,1,0,1,0,1,0,1]
+                    [0,0,0,0,1,0,0,0,0],
+                    [0,0,0,1,1,1,0,0,0],
+                    [0,0,1,1,1,1,1,0,0],
+                    [0,0,0,1,1,1,0,0,0],
+                    [0,1,1,1,1,1,1,1,0],
+                    [0,0,0,1,1,1,0,0,0],
+                    [1,1,1,1,1,1,1,1,1],
+                    [0,0,0,1,1,1,0,0,0]
                 ]
             },
-            { 
-                id: 3, name: '松树', emoji: '🌲', desc: '用三角形像素方块拼出松树', difficulty: '中等', pixels: 35,
+            { id: 4, name: '圣诞树', emoji: '🎄', desc: '用三角形拼出圣诞树', difficulty: '中等', pixels: 47,
                 grid: [
                     [0,0,0,0,0,1,0,0,0,0,0],
-                    [0,0,0,0,1,0,1,0,0,0,0],
-                    [0,0,0,1,0,1,0,1,0,0,0],
-                    [0,0,0,0,1,0,1,0,0,0,0],
-                    [0,0,1,0,1,0,1,0,1,0,0],
-                    [0,0,0,1,0,1,0,1,0,0,0],
-                    [0,1,0,1,0,1,0,1,0,1,0],
+                    [0,0,0,0,1,1,1,0,0,0,0],
+                    [0,0,0,1,1,1,1,1,0,0,0],
+                    [0,0,1,1,1,1,1,1,1,0,0],
+                    [0,0,0,1,1,1,1,1,0,0,0],
+                    [0,1,1,1,1,1,1,1,1,1,0],
+                    [0,0,0,1,1,1,1,1,0,0,0],
+                    [1,1,1,1,1,1,1,1,1,1,1],
                     [0,0,0,0,0,1,0,0,0,0,0]
                 ]
             },
-            { 
-                id: 4, name: '圣诞树', emoji: '🎄', desc: '用三角形像素方块拼出圣诞树', difficulty: '中等', pixels: 42,
+            { id: 5, name: '尖顶屋', emoji: '🏠', desc: '用三角形拼出尖顶屋', difficulty: '中等', pixels: 53,
                 grid: [
-                    [0,0,0,0,0,0,1,0,0,0,0,0,0],
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0],
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,1,0,1,0,1,0,1,0,1,0,1,0],
-                    [0,0,0,0,0,0,1,0,0,0,0,0,0]
+                    [0,0,0,0,1,0,0,0,0],
+                    [0,0,0,1,1,1,0,0,0],
+                    [0,0,1,1,1,1,1,0,0],
+                    [0,1,1,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1],
+                    [0,1,1,1,1,1,1,1,0],
+                    [0,1,0,1,1,1,0,1,0],
+                    [0,1,1,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1]
                 ]
             },
-            { 
-                id: 5, name: '尖顶屋', emoji: '🏠', desc: '用三角形像素方块拼出尖顶屋', difficulty: '中等', pixels: 48,
+            { id: 6, name: '星星', emoji: '⭐', desc: '用三角形拼出星星', difficulty: '困难', pixels: 53,
                 grid: [
-                    [0,0,0,0,0,0,1,0,0,0,0,0,0],
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,1,0,1,0,1,0,1,0,1,0,1,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0]
+                    [0,0,0,0,0,1,0,0,0,0,0],
+                    [0,0,0,0,1,1,1,0,0,0,0],
+                    [0,0,0,0,1,1,1,0,0,0,0],
+                    [0,1,0,0,1,1,1,0,0,1,0],
+                    [0,1,1,1,1,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1,1,1],
+                    [0,1,1,1,1,1,1,1,1,1,0],
+                    [0,1,0,0,1,1,1,0,0,1,0],
+                    [0,0,0,0,1,1,1,0,0,0,0],
+                    [0,0,0,0,1,1,1,0,0,0,0],
+                    [0,0,0,0,0,1,0,0,0,0,0]
                 ]
             },
-            { 
-                id: 6, name: '狐狸头', emoji: '🦊', desc: '用三角形像素方块拼出狐狸头', difficulty: '中等', pixels: 52,
+            { id: 7, name: '爱心', emoji: '❤️', desc: '用三角形拼出爱心', difficulty: '困难', pixels: 58,
                 grid: [
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,1,0,1,0,1,0,1,0,1,0,1,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0],
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0]
+                    [0,0,1,0,0,0,0,1,0,0],
+                    [0,1,1,1,0,0,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1,1],
+                    [1,1,1,1,1,1,1,1,1,1],
+                    [1,1,1,1,1,1,1,1,1,1],
+                    [0,1,1,1,1,1,1,1,1,0],
+                    [0,0,1,1,1,1,1,1,0,0],
+                    [0,0,0,1,1,1,1,0,0,0],
+                    [0,0,0,0,1,1,0,0,0,0]
                 ]
             },
-            { 
-                id: 7, name: '皇冠', emoji: '👑', desc: '用三角形像素方块拼出皇冠', difficulty: '困难', pixels: 58,
+            { id: 8, name: '皇冠', emoji: '👑', desc: '用三角形拼出皇冠', difficulty: '困难', pixels: 69,
                 grid: [
                     [0,0,0,1,0,0,1,0,0,1,0,0,0],
-                    [0,0,1,0,1,0,0,1,0,0,1,0,0],
-                    [0,1,0,1,0,1,0,1,0,1,0,1,0],
-                    [1,0,1,0,1,0,1,0,1,0,1,0,1],
-                    [0,1,0,1,0,1,0,1,0,1,0,1,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0],
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0]
-                ]
-            },
-            { 
-                id: 8, name: '六角星', emoji: '⭐', desc: '用三角形像素方块拼出六角星', difficulty: '困难', pixels: 72,
-                grid: [
-                    [0,0,0,0,0,0,1,0,0,0,0,0,0],
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,1,0,1,0,1,0,1,0,1,0,1,0],
-                    [1,0,1,0,1,0,1,0,1,0,1,0,1],
-                    [0,1,0,1,0,1,0,1,0,1,0,1,0],
-                    [0,0,1,0,1,0,1,0,1,0,1,0,0],
-                    [0,0,0,1,0,1,0,1,0,1,0,0,0],
-                    [0,0,0,0,1,0,1,0,1,0,0,0,0],
-                    [0,0,0,0,0,1,0,1,0,0,0,0,0]
+                    [0,0,1,1,1,0,1,1,1,0,1,0,0],
+                    [0,1,1,1,1,1,1,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [0,1,1,1,1,1,1,1,1,1,1,1,0],
+                    [0,0,1,1,1,1,1,1,1,1,1,0,0],
+                    [0,0,0,1,1,1,1,1,1,1,0,0,0],
+                    [0,0,0,0,1,1,1,1,1,0,0,0,0],
+                    [0,0,0,0,0,1,1,1,0,0,0,0,0]
                 ]
             }
         ];
 
+        // 三角形成像尺寸与网格间距（所有三角形均为尖头朝上）
+        const TRI_W = 20;   // 三角形宽
+        const TRI_H = 18;   // 三角形高
+        const STEP_X = 22;  // 横向间距
+        const STEP_Y = 20;  // 纵向间距
+
         let gameState = { isPlaying: false, currentLevel: 1, startTime: null, levelStartTime: null, timerInterval: null, levelWinner: null, players: { 1: { score: 0, totalTime: 0, levelsWon: 0 }, 2: { score: 0, totalTime: 0, levelsWon: 0 } } };
         let triangleCounters = { 1: 0, 2: 0 };
-        const SNAP_DISTANCE = 15;
+        const SNAP_DISTANCE = 20;
+
+        const PRAISES = [
+            '太棒了！率先完成拼图！',
+            '真厉害！观察力超强！',
+            '好样的！速度真快！',
+            '真聪明！拼得又快又准！',
+            '太优秀了！为你鼓掌！',
+            '厉害极了！继续加油！'
+        ];
+
+        function countGridPixels(grid) {
+            let n = 0;
+            for (let r = 0; r < grid.length; r++) {
+                for (let c = 0; c < grid[r].length; c++) {
+                    if (grid[r][c] === 1) n++;
+                }
+            }
+            return n;
+        }
 
         function getTotalPixels() {
-            return TRIANGLE_LEVELS[gameState.currentLevel - 1].pixels;
+            return countGridPixels(TRIANGLE_LEVELS[gameState.currentLevel - 1].grid);
+        }
+
+        function getGridMetrics(grid) {
+            const rows = grid.length;
+            const cols = grid[0].length;
+            const offsetX = Math.round((180 - (cols * STEP_X - (STEP_X - TRI_W))) / 2);
+            const offsetY = Math.round((180 - (rows * STEP_Y - (STEP_Y - TRI_H))) / 2);
+            return { rows: rows, cols: cols, offsetX: offsetX, offsetY: offsetY };
         }
 
         function renderTriangleTarget(canvasId, levelData) {
             const canvas = document.getElementById(canvasId);
             canvas.innerHTML = '';
             const grid = levelData.grid;
-            const rows = grid.length;
-            const cols = grid[0].length;
-            const gridContainer = document.createElement('div');
-            gridContainer.style.display = 'grid';
-            gridContainer.style.gap = '1px';
-            gridContainer.style.gridTemplateColumns = 'repeat(' + cols + ', 10px)';
-            const offsetX = (180 - cols * 11) / 2;
-            const offsetY = (180 - rows * 19) / 2;
-            gridContainer.style.position = 'absolute';
-            gridContainer.style.left = offsetX + 'px';
-            gridContainer.style.top = offsetY + 'px';
-            for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
+            const m = getGridMetrics(grid);
+            for (let r = 0; r < grid.length; r++) {
+                for (let c = 0; c < grid[r].length; c++) {
                     const cell = document.createElement('div');
-                    cell.style.width = '20px';
-                    cell.style.height = '18px';
+                    cell.style.cssText = 'position:absolute;width:' + TRI_W + 'px;height:' + TRI_H + 'px;left:' + (m.offsetX + c * STEP_X) + 'px;top:' + (m.offsetY + r * STEP_Y) + 'px;';
                     if (grid[r][c]) {
                         cell.style.background = '#ff6b6b';
-                        cell.style.clipPath = (r + c) % 2 === 0 ? 'polygon(50% 0%, 0% 100%, 100% 100%)' : 'polygon(0% 0%, 100% 0%, 50% 100%)';
+                        cell.style.clipPath = 'polygon(50% 0%, 0% 100%, 100% 100%)';
                         cell.style.filter = 'drop-shadow(0 0 3px rgba(255,107,107,0.5))';
                     } else {
                         cell.style.background = '#f0f0f0';
                         cell.style.opacity = '0.3';
                     }
-                    gridContainer.appendChild(cell);
+                    canvas.appendChild(cell);
                 }
             }
-            canvas.appendChild(gridContainer);
         }
 
         function renderTriangleSlots(canvasId, levelData) {
             const canvas = document.getElementById(canvasId);
-            const oldSlots = canvas.querySelectorAll('.triangle-slot');
-            oldSlots.forEach(function(el) { el.remove(); });
+            canvas.querySelectorAll('.triangle-slot').forEach(function(el) { el.remove(); });
             const grid = levelData.grid;
-            const rows = grid.length;
-            const cols = grid[0].length;
-            const offsetX = (180 - cols * 11) / 2;
-            const offsetY = (180 - rows * 19) / 2;
-            for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
+            const m = getGridMetrics(grid);
+            for (let r = 0; r < grid.length; r++) {
+                for (let c = 0; c < grid[r].length; c++) {
                     if (grid[r][c] === 1) {
                         const slot = document.createElement('div');
                         slot.className = 'triangle-slot';
                         slot.dataset.row = r;
                         slot.dataset.col = c;
                         slot.dataset.placed = 'false';
-                        const isUpsideDown = (r + c) % 2 === 1;
-                        slot.style.cssText = 'position:absolute;width:20px;height:18px;left:' + (offsetX + c * 11) + 'px;top:' + (offsetY + r * 19) + 'px;border:2px dashed rgba(0,0,0,0.15);background:rgba(0,0,0,0.02);pointer-events:none;clip-path:' + (isUpsideDown ? 'polygon(0% 0%, 100% 0%, 50% 100%)' : 'polygon(50% 0%, 0% 100%, 100% 100%)') + ';';
+                        slot.style.left = (m.offsetX + c * STEP_X) + 'px';
+                        slot.style.top = (m.offsetY + r * STEP_Y) + 'px';
                         canvas.appendChild(slot);
                     }
                 }
@@ -416,21 +423,8 @@
             return el;
         }
 
-        function initPlayerArea(playerId, levelData) {
-            document.getElementById('levelName' + playerId).textContent = levelData.name;
-            document.getElementById('levelDesc' + playerId).textContent = levelData.desc;
-            renderTriangleTarget('targetCanvas' + playerId, levelData);
-            renderTriangleSlots('canvas' + playerId, levelData);
-            const canvas = document.getElementById('canvas' + playerId);
-            const oldBlocks = canvas.querySelectorAll('.triangle-block');
-            oldBlocks.forEach(function(el) { el.remove(); });
-            triangleCounters[playerId] = 0;
-            const initialCount = Math.ceil(levelData.pixels / 2);
-            for (let i = 0; i < initialCount; i++) {
-                createTriangleBlock(playerId, i);
-                triangleCounters[playerId]++;
-            }
-            const blocks = canvas.querySelectorAll('.triangle-block');
+        function layoutUnplacedBlocks(canvas) {
+            const blocks = canvas.querySelectorAll('.triangle-block:not(.placed)');
             const cols = 5, spacing = 25, startX = 25;
             blocks.forEach(function(block, index) {
                 const col = index % cols;
@@ -438,32 +432,39 @@
                 block.style.left = (startX + col * spacing) + 'px';
                 block.style.top = (canvas.offsetHeight - 80 + row * spacing) + 'px';
             });
+        }
+
+        function initPlayerArea(playerId, levelData) {
+            document.getElementById('levelName' + playerId).textContent = levelData.name;
+            document.getElementById('levelDesc' + playerId).textContent = levelData.desc;
+            renderTriangleTarget('targetCanvas' + playerId, levelData);
+            renderTriangleSlots('canvas' + playerId, levelData);
+            const canvas = document.getElementById('canvas' + playerId);
+            canvas.querySelectorAll('.triangle-block').forEach(function(el) { el.remove(); });
+            triangleCounters[playerId] = 0;
+            const initialCount = Math.ceil(getTotalPixels() / 2);
+            for (let i = 0; i < initialCount; i++) {
+                createTriangleBlock(playerId, i);
+                triangleCounters[playerId]++;
+            }
+            layoutUnplacedBlocks(canvas);
             gameState.players[playerId].score = 0;
-            updateScore(playerId, levelData.pixels);
+            updateScore(playerId, getTotalPixels());
         }
 
         function addTriangleBlock(playerId) {
             if (gameState.levelWinner) return;
             const canvas = document.getElementById('canvas' + playerId);
-            const newBlock = createTriangleBlock(playerId, triangleCounters[playerId]);
+            createTriangleBlock(playerId, triangleCounters[playerId]);
             triangleCounters[playerId]++;
-            const allUnplaced = canvas.querySelectorAll('.triangle-block:not(.placed)');
-            const cols = 5, spacing = 25, startX = 25;
-            allUnplaced.forEach(function(block, index) {
-                const col = index % cols;
-                const row = Math.floor(index / cols);
-                block.style.left = (startX + col * spacing) + 'px';
-                block.style.top = (canvas.offsetHeight - 80 + row * spacing) + 'px';
-            });
+            layoutUnplacedBlocks(canvas);
         }
 
         function clearAllBlocks(playerId) {
             if (gameState.levelWinner) return;
             const canvas = document.getElementById('canvas' + playerId);
-            const slots = canvas.querySelectorAll('.triangle-slot');
-            slots.forEach(function(slot) { slot.dataset.placed = 'false'; });
-            const blocks = canvas.querySelectorAll('.triangle-block');
-            blocks.forEach(function(block) {
+            canvas.querySelectorAll('.triangle-slot').forEach(function(slot) { slot.dataset.placed = 'false'; slot.classList.remove('filled'); });
+            canvas.querySelectorAll('.triangle-block').forEach(function(block) {
                 block.classList.remove('placed', 'place-success');
                 block.dataset.placed = 'false';
             });
@@ -505,18 +506,14 @@
                 if (el.classList.contains('placed')) {
                     el.classList.remove('placed', 'place-success');
                     el.dataset.placed = 'false';
-                    const slots = document.getElementById('canvas' + playerId).querySelectorAll('.triangle-slot');
-                    slots.forEach(function(slot) {
-                        if (slot.dataset.placed === 'true') {
-                            const slotRect = slot.getBoundingClientRect();
-                            const elRect = el.getBoundingClientRect();
-                            if (Math.abs(elRect.left - slotRect.left) < 5 && Math.abs(elRect.top - slotRect.top) < 5) {
-                                slot.dataset.placed = 'false';
-                                gameState.players[playerId].score--;
-                                updateScore(playerId, getTotalPixels());
-                            }
-                        }
-                    });
+                    const canvas = document.getElementById('canvas' + playerId);
+                    const slot = canvas.querySelector('.triangle-slot[data-row="' + el.dataset.row + '"][data-col="' + el.dataset.col + '"]');
+                    if (slot) {
+                        slot.dataset.placed = 'false';
+                        slot.classList.remove('filled');
+                        gameState.players[playerId].score--;
+                        updateScore(playerId, getTotalPixels());
+                    }
                 }
                 el.style.zIndex = '10000';
                 el.classList.add('dragging');
@@ -586,14 +583,27 @@
             if (closestSlot && closestDistance < SNAP_DISTANCE) {
                 el.style.left = closestSlot.style.left;
                 el.style.top = closestSlot.style.top;
+                el.dataset.row = closestSlot.dataset.row;
+                el.dataset.col = closestSlot.dataset.col;
                 el.classList.add('placed', 'place-success');
+                el.dataset.placed = 'true';
                 closestSlot.dataset.placed = 'true';
+                closestSlot.classList.add('filled');
                 gameState.players[playerId].score++;
                 updateScore(playerId, getTotalPixels());
-                if (gameState.players[playerId].score >= getTotalPixels() && !gameState.levelWinner) {
+                if (!gameState.levelWinner && isLevelComplete(playerId)) {
                     endLevel(playerId);
                 }
             }
+        }
+
+        function isLevelComplete(playerId) {
+            const canvas = document.getElementById('canvas' + playerId);
+            const slots = canvas.querySelectorAll('.triangle-slot');
+            for (let i = 0; i < slots.length; i++) {
+                if (slots[i].dataset.placed !== 'true') return false;
+            }
+            return true;
         }
 
         function updateScore(playerId, total) {
@@ -650,8 +660,8 @@
             const seconds = (levelTime % 60).toString().padStart(2, '0');
             const levelData = TRIANGLE_LEVELS[gameState.currentLevel - 1];
             document.getElementById('levelEmoji').textContent = levelData.emoji;
-            document.getElementById('levelWinner').textContent = '玩家 ' + winnerId + ' 完成！';
-            document.getElementById('levelCompleteText').textContent = '第 ' + gameState.currentLevel + ' 关完成';
+            document.getElementById('levelWinner').textContent = '🎉 玩家 ' + winnerId + ' 完成！';
+            document.getElementById('levelCompleteText').textContent = PRAISES[Math.floor(Math.random() * PRAISES.length)];
             document.getElementById('levelTime').textContent = '用时: ' + minutes + ':' + seconds;
             if (gameState.currentLevel >= 8) {
                 document.getElementById('nextLevelBtn').style.display = 'none';
@@ -660,6 +670,7 @@
                 document.getElementById('nextLevelBtn').style.display = 'inline-block';
             }
             document.getElementById('levelModal').classList.add('show');
+            burstConfetti();
         }
 
         function nextLevel() {
@@ -677,10 +688,29 @@
             let winner = 1;
             if (gameState.players[2].levelsWon > gameState.players[1].levelsWon) winner = 2;
             else if (gameState.players[2].levelsWon === gameState.players[1].levelsWon && gameState.players[2].totalTime < gameState.players[1].totalTime) winner = 2;
-            document.getElementById('finalWinnerName').textContent = '🥇 玩家 ' + winner + ' 获胜';
+            document.getElementById('finalWinner').textContent = '🎊 恭喜玩家 ' + winner + ' 获胜！';
+            document.getElementById('finalWinnerName').textContent = '🥇 玩家 ' + winner + ' 获得冠军，太棒了！';
             document.getElementById('finalTime').textContent = '总用时: ' + minutes + ':' + seconds;
             document.getElementById('finalLevels').textContent = '完成关卡: 8/8';
             document.getElementById('victoryModal').classList.add('show');
+            burstConfetti();
+            burstConfetti();
+        }
+
+        function burstConfetti() {
+            const colors = ['#FFD700', '#FF6347', '#00CED1', '#FF69B4', '#32CD32', '#9370DB', '#FFA500', '#ff6b6b'];
+            for (let i = 0; i < 40; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + '%';
+                piece.style.top = (Math.random() * 40) + '%';
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                piece.style.animationDuration = (2 + Math.random() * 2) + 's';
+                piece.style.animationDelay = (Math.random() * 0.5) + 's';
+                document.body.appendChild(piece);
+                setTimeout(function() { piece.remove(); }, 4500);
+            }
         }
 
         function restartGame() {

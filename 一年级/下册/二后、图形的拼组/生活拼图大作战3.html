@@ -20,7 +20,7 @@
         .target-area { background: rgba(255, 255, 255, 0.95); border-radius: 12px; padding: 12px; margin-bottom: 10px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
         .target-area h3 { color: #333; margin-bottom: 8px; font-size: 14px; }
         .target-canvas { width: 180px; height: 180px; margin: 0 auto; background: #f8f9fa; border-radius: 10px; position: relative; border: 2px dashed #ccc; }
-        .game-canvas { flex: 1; min-height: 300px; background: rgba(255, 255, 255, 0.95); border-radius: 12px; position: relative; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .game-canvas { flex: 1; min-height: 300px; background: rgba(255, 255, 255, 0.95); border-radius: 12px; position: relative; overflow-y: auto; overflow-x: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
         .canvas-area { width: 180px; height: 180px; position: relative; margin: 0 auto; background: #f8f9fa; border-radius: 10px; }
         .shape { position: absolute; cursor: grab; transition: transform 0.1s; user-select: none; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3)); z-index: 10; }
         .shape:active { cursor: grabbing; transform: scale(1.05); }
@@ -780,7 +780,7 @@
         let gameState = { isPlaying: false, currentLevel: 1, startTime: null, levelStartTime: null, timerInterval: null, levelWinner: null, gameMode: 'puzzle', selectedStartLevel: 1, isPaused: false, players: { 1: { score: 0, totalTime: 0, levelsWon: 0 }, 2: { score: 0, totalTime: 0, levelsWon: 0 } } };
         let identifyState = { currentRound: 0, score1: 0, score2: 0, currentItem: null, answered1: false, answered2: false };
         let musicEnabled = true;
-        const SNAP_DISTANCE = 35;
+        const SNAP_DISTANCE = 45;
 
         // 舒缓思考音乐生成器
         let bgMusicOscillators = [];
@@ -1282,12 +1282,20 @@
                 newShape.placed = false;
                 result.push(newShape);
             });
-            // 随机打乱顺序
-            for (let i = result.length - 1; i > 0; i--) { 
-                const j = Math.floor(Math.random() * (i + 1)); 
-                [result[i], result[j]] = [result[j], result[i]]; 
-            }
+            // 按图层顺序（zIndex 从小到大）排列：底层图形在前，便于按层拼装
+            result.sort(function(a, b) {
+                return (a.zIndex || 10) - (b.zIndex || 10);
+            });
             return result;
+        }
+
+        function getShapeSize(shape) {
+            if (shape.type === 'triangle') return { w: shape.size, h: Math.round(shape.size * 0.866) };
+            if (shape.type === 'circle') return { w: shape.size, h: shape.size };
+            if (shape.type === 'oval') return { w: shape.w, h: shape.h };
+            if (shape.type === 'rect') return { w: shape.w, h: shape.h };
+            if (shape.type === 'square') return { w: shape.size, h: shape.size };
+            return { w: 30, h: 30 };
         }
 
         function initPlayerArea(playerId, levelData) {
@@ -1300,31 +1308,39 @@
             const canvas = document.getElementById('canvas' + playerId);
             // 清除旧图形
             canvas.querySelectorAll('.shape').forEach(el => el.remove());
-            
+
             // 延迟一点执行，确保画布已经渲染
             setTimeout(() => {
-                const canvasHeight = canvas.offsetHeight || 300;
-                const canvasWidth = canvas.offsetWidth || 200;
-                
-                draggableShapes.forEach((shape, index) => {
+                const TARGET_H = 190;   // 目标区高度，源图形托盘排在其下方
+                const padding = 8;
+                const gapX = 12;
+                const gapY = 12;
+                const maxX = 180 - padding;
+                let x = padding;
+                let y = TARGET_H + 6;
+                let rowH = 0;
+
+                draggableShapes.forEach((shape) => {
                     const el = createShapeElement(shape, false);
                     el.id = shape.id;
-                    // 确保图形初始位置在画布可视区域内
-                    const cols = 3;
-                    const col = index % cols;
-                    const row = Math.floor(index / cols);
-                    // 根据画布实际高度计算位置
-                    const startX = 10 + col * 60;
-                    const startY = Math.max(10, canvasHeight - 150 + row * 55);
-                    el.style.left = Math.min(startX, canvasWidth - 50) + 'px';
-                    el.style.top = Math.min(startY, canvasHeight - 50) + 'px';
-                    // 使用shape中定义的zIndex或默认值
                     el.style.zIndex = shape.zIndex || 10;
                     canvas.appendChild(el);
-                    makeDraggable(el, playerId, shape, shapes);
+                    makeDraggable(el, playerId, shape, draggableShapes);
+
+                    const s = getShapeSize(shape);
+                    if (x + s.w > maxX && x > padding) {
+                        x = padding;
+                        y += rowH + gapY;
+                        rowH = 0;
+                    }
+                    el.style.left = x + 'px';
+                    el.style.top = y + 'px';
+                    x += s.w + gapX;
+                    rowH = Math.max(rowH, s.h);
                 });
+                canvas.style.height = (y + rowH + 20) + 'px';
             }, 50);
-            
+
             gameState.players[playerId].score = 0;
             updateScore(playerId, shapes.length);
         }
@@ -1365,17 +1381,14 @@
                 // 如果图形已放置，先取消放置状态
                 if (el.classList.contains('placed')) {
                     el.classList.remove('placed', 'place-success');
-                    // 找到对应的目标并标记为未放置（同时检查type和color）
-                    for (let i = 0; i < allShapes.length; i++) {
-                        if (allShapes[i].type === shapeData.type &&
-                            allShapes[i].color === shapeData.color &&
-                            allShapes[i].placed) {
-                            allShapes[i].placed = false;
-                            gameState.players[playerId].score--;
-                            updateScore(playerId, allShapes.length);
-                            break;
-                        }
+                    // 通过元素上记录的目标索引，精确取消对应目标的放置状态
+                    const ti = parseInt(el.dataset.targetIndex, 10);
+                    if (!isNaN(ti) && allShapes[ti]) {
+                        allShapes[ti].placed = false;
+                        gameState.players[playerId].score--;
+                        updateScore(playerId, allShapes.length);
                     }
+                    el.dataset.targetIndex = '';
                 }
                 // 将当前拖拽的图形移到最上层
                 el.style.zIndex = '10000';
@@ -1413,9 +1426,9 @@
                 isDragging = false;
                 activeTouchId = null;
                 el.classList.remove('dragging');
-                // 恢复原始层级或默认层级
+                // 恢复原始层级，保证吸附后按图层顺序堆叠（与图示一致）
                 const originalZIndex = shapeData.zIndex || 10;
-                el.style.zIndex = el.classList.contains('placed') ? '5' : originalZIndex;
+                el.style.zIndex = originalZIndex;
 
                 // 图形拖动自由，不限制边界
 
@@ -1492,8 +1505,10 @@
                 }
             }
             
-            // 只有在足够近且目标未放置时才吸附
-            if (closestTarget && closestDistance < SNAP_DISTANCE) {
+            // 只有足够近且目标未放置时才吸附。
+            // 吸附阈值随图形尺寸自适应，图形越大越容易吸附到附近目标。
+            const snapThreshold = Math.max(SNAP_DISTANCE, Math.min(elWidth, elHeight) * 0.75);
+            if (closestTarget && closestDistance < snapThreshold) {
                 // 精确对齐到目标位置 - 所有类型都使用左上角坐标
                 el.style.left = closestTarget.x + 'px';
                 el.style.top = closestTarget.y + 'px';
@@ -1503,6 +1518,8 @@
                 }
                 el.classList.add('placed', 'place-success');
                 closestTarget.placed = true;
+                // 记录目标索引，便于再次拖动时精确取消放置
+                el.dataset.targetIndex = closestIndex;
                 gameState.players[playerId].score++;
                 updateScore(playerId, allShapes.length);
                 if (gameState.players[playerId].score >= allShapes.length && !gameState.levelWinner) {
@@ -1821,7 +1838,10 @@
             const seconds = (totalElapsed % 60).toString().padStart(2, '0');
             let winner = 1;
             if (gameState.players[2].levelsWon > gameState.players[1].levelsWon) winner = 2;
-            else if (gameState.players[2].levelsWon === gameState.players[1].levelsWon && gameState.players[2].totalTime < gameState.players[1].totalTime) winner = 2;
+            else if (gameState.players[2].levelsWon === gameState.players[1].levelsWon) {
+                if (gameState.players[2].totalTime < gameState.players[1].totalTime) winner = 2;
+                else if (gameState.players[2].totalTime === gameState.players[1].totalTime) winner = 0;
+            }
             
             // 停止背景音乐
             stopBackgroundMusic();
