@@ -490,7 +490,7 @@
                             }
                         }
                     }
-                    if (!touch) touch = e.changedTouches[0] || e.touches[0];
+                    if (!touch) return null;
                     return { x: touch.clientX, y: touch.clientY };
                 }
                 return { x: e.clientX, y: e.clientY };
@@ -531,6 +531,7 @@
             const drag = function(e) {
                 if (!isDragging) return;
                 const pt = getClientPoint(e);
+                if (!pt) return;
                 el.style.left = (initialLeft + pt.x - startX) + 'px';
                 el.style.top = (initialTop + pt.y - startY) + 'px';
                 e.preventDefault();
