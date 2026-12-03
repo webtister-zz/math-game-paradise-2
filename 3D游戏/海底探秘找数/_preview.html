@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="utf-8"><title>模型预览</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0c3a63}#info{position:absolute;left:12px;top:10px;color:#fff;font:14px/1.7 monospace;white-space:pre}</style>
+</head>
+<body>
+<div id="info">loading…</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0c3a63);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9fc4de, .5));
+const d = new THREE.DirectionalLight(0xffffff, .9); d.position.set(4, 9, 7); scene.add(d);
+const d2 = new THREE.DirectionalLight(0xffffff, .22); d2.position.set(-6, 3, -5); scene.add(d2);
+const cam = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .1, 200);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setPixelRatio(Math.min(devicePixelRatio, 2));
+r.toneMapping = THREE.ACESFilmicToneMapping;
+r.setSize(innerWidth, innerHeight);
+document.body.appendChild(r.domElement);
+
+new THREE.GLTFLoader().load('模型/creatures.glb', g => {
+  const names = [];
+  const root = g.scene;
+  // 每个生物摆成一行
+  const objs = root.children.filter(o => o.isMesh || o.type === 'Group');
+  objs.forEach((o, i) => {
+    const bb = new THREE.Box3().setFromObject(o);
+    const size = bb.getSize(new THREE.Vector3());
+    const c = bb.getCenter(new THREE.Vector3());
+    o.position.sub(c);                                   // 居中
+    const s = 1.9 / Math.max(size.x, size.y, size.z);    // 统一到相近大小
+    o.scale.setScalar(s);
+    const cols=6, rows=Math.ceil(objs.length/cols);
+    const s2=1.45;
+    o.position.x += ((i%cols) - (cols-1)/2) * 3.9;
+    o.position.y += -(Math.floor(i/cols)) * 3.4 + (rows-1)*1.7;
+    scene.add(o);
+    names.push(`${o.name.padEnd(9)} 面数~${(size.x).toFixed(2)}x${size.y.toFixed(2)}x${size.z.toFixed(2)}`);
+  });
+  let mats = 0; root.traverse(x => { if (x.isMesh) mats += Array.isArray(x.material) ? x.material.length : 1; });
+  document.getElementById('info').textContent =
+    `生物数: ${objs.length}\n${names.join('\n')}\n材质实例: ${mats}`;
+  window.__ready = true;
+}, undefined, e => { document.getElementById('info').textContent = 'ERR: ' + e.message; window.__err = e.message; });
+
+cam.position.set(0, 0.4, 21); cam.lookAt(0, 0, 0);
+(function loop() { requestAnimationFrame(loop); r.render(scene, cam); })();
+</script>
+</body>
+</html>

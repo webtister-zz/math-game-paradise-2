@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>正方体堆叠 · 不同角度看得见几个</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+         background:#12141a; color:#e8e6e0; display:flex; flex-direction:column; height:100vh; }
+  header { padding:14px 20px 6px; }
+  h1 { margin:0; font-size:19px; letter-spacing:.5px; }
+  h1 small { font-weight:400; font-size:13px; color:#8d8a80; margin-left:8px; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; padding:10px 20px 4px; align-items:center; }
+  button { background:#1e2130; color:#d8d5cc; border:1px solid #33384a; border-radius:8px;
+           padding:7px 14px; font-size:14px; cursor:pointer; font-family:inherit; }
+  button:hover { background:#272b3d; }
+  button.on { background:#3a2f12; border-color:#c8a94a; color:#f0d98a; }
+  .sep { width:1px; height:22px; background:#2a2e3d; margin:0 4px; }
+  .hint { color:#7c7a72; font-size:13px; margin-left:auto; }
+  main { flex:1; display:flex; min-height:0; }
+  #cv { flex:1; display:block; cursor:grab; }
+  #cv:active { cursor:grabbing; }
+  aside { width:270px; padding:16px 18px; background:#171a22; border-left:1px solid #232734;
+          overflow:auto; }
+  .big { font-size:40px; font-weight:700; color:#f0d98a; line-height:1.1; }
+  .sub { color:#8d8a80; font-size:13px; margin-top:2px; }
+  .row { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px dashed #262a36;
+         font-size:14px; }
+  .row b { color:#f0d98a; }
+  .row .hid { color:#e0705e; }
+  .note { margin-top:14px; font-size:12.5px; color:#7c7a72; line-height:1.7; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:5px; font-size:12px; }
+  .t-ok { background:#1d3324; color:#7ede9a; }
+  .t-hid { background:#3a1f1c; color:#f08a76; }
+</style>
+</head>
+<body>
+<header>
+  <h1>正方体堆叠 · 从不同角度看得见几个<small>拖动画面可自由旋转</small></h1>
+</header>
+
+<div class="bar" id="groups"></div>
+
+<div class="bar">
+  <button data-view="iso" class="on">立体视角</button>
+  <button data-view="top">正上方</button>
+  <button data-view="front">正前方</button>
+  <button data-view="left">正左方</button>
+  <div class="sep"></div>
+  <button id="reset">复位</button>
+  <span class="hint">红色 = 被挡住的方块</span>
+</div>
+
+<main>
+  <canvas id="cv"></canvas>
+  <aside>
+    <div class="big" id="visN">–</div>
+    <div class="sub" id="visLbl">当前视角看得到</div>
+    <div style="margin-top:16px">
+      <div class="row"><span>这一组共</span><b id="tot">–</b></div>
+      <div class="row"><span>正上方看得到</span><b id="c_top">–</b></div>
+      <div class="row"><span>正前方看得到</span><b id="c_front">–</b></div>
+      <div class="row"><span>正左方看得到</span><b id="c_left">–</b></div>
+    </div>
+    <div class="note">
+      从某个正方向看时，<b style="color:#f08a76">被前面/上面的方块完全挡住</b>的方块是数不到的。<br>
+      只有 <b style="color:#7ede9a">A3</b>（一字排开、不叠）从上面能数全 3 个；<br>
+      <b style="color:#f08a76">C5 / D5</b> 虽然一共 5 块，从正上方只看得见 <b>3 个正方形</b>。
+    </div>
+  </aside>
+</main>
+
+<script>
+// ── 从 Blender 场景读到的分组（网格坐标：x 向右、y 向前、z 向上） ──
+const GROUPS = {
+  A3: [[0,0,0],[1,0,0],[2,0,0]],
+  B4: [[0,0,0],[1,0,0],[2,0,0],[1,0,1]],
+  C5: [[0,0,0],[1,0,0],[2,0,0],[1,0,1],[2,0,1]],
+  D5: [[0,0,0],[1,0,0],[2,0,0],[0,0,1],[2,0,1]],
+  E3: [[0,0,0],[0,0,1],[0,0,2]],
+  F4: [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1]],
+};
+const ORDER = ['A3','B4','C5','D5','E3','F4'];
+let cur = 'C5';
+
+// ── 可见性：沿某个正方向，前面（更靠近相机）有方块则被挡 ──
+function visibleSet(cubes, dir){
+  // dir: 'top'(从上往下看) / 'front'(相机在-Y，往+Y看) / 'left'(相机在-X，往+X看)
+  const key = c => dir==='top'   ? c[0]+','+c[1]          // 同 x,y 谁最高
+                  : dir==='front'? c[0]+','+c[2]          // 同 x,z 谁 y 最小(离相机最近)
+                  :                 c[1]+','+c[2];        // 同 y,z 谁 x 最小
+  const score = c => dir==='top' ? c[2] : dir==='front' ? -c[1] : -c[0];
+  const best = {};
+  cubes.forEach(c=>{ const k=key(c); if(!(k in best) || score(c)>best[k]) best[k]=score(c); });
+  return cubes.filter(c => score(c) === best[key(c)]);
+}
+
+// ── 迷你 3D 渲染（正交投影 + 画家算法） ──
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let yaw = -0.62, pitch = 0.52, zoom = 1, DPR = 1;
+let view = 'iso';
+
+function resize(){
+  DPR = window.devicePixelRatio || 1;
+  cv.width = cv.clientWidth * DPR; cv.height = cv.clientHeight * DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function project(p, cx, cy, s){
+  // 先绕 z 轴 yaw，再绕 x 轴 pitch
+  const x0=p[0], y0=p[1], z0=p[2];
+  const x1 =  x0*Math.cos(yaw) - y0*Math.sin(yaw);
+  const y1 =  x0*Math.sin(yaw) + y0*Math.cos(yaw);
+  const z1 =  z0;
+  const y2 =  y1*Math.cos(pitch) - z1*Math.sin(pitch);
+  const z2 =  y1*Math.sin(pitch) + z1*Math.cos(pitch);
+  return [cx + x1*s*zoom, cy - z2*s*zoom, y2];   // 屏 x, 屏 y, 深度
+}
+
+function draw(){
+  const W = cv.clientWidth, H = cv.clientHeight;
+  ctx.clearRect(0,0,W,H);
+  const cubes = GROUPS[cur], N = cubes.length;
+  // 居中：求包围盒中心
+  let mx=1e9,Mx=-1e9,my=1e9,My=-1e9,mz=1e9,Mz=-1e9;
+  cubes.forEach(c=>{ for (const v of verts(c)) {
+    mx=Math.min(mx,v[0]);Mx=Math.max(Mx,v[0]); my=Math.min(my,v[1]);My=Math.max(My,v[1]);
+    mz=Math.min(mz,v[2]);Mz=Math.max(Mz,v[2]); }});
+  const ctr=[(mx+Mx)/2,(my+My)/2,(mz+Mz)/2];
+  const span=Math.max(Mx-mx,My-my,Mz-mz,1)+0.9;
+  const s = Math.min(W,H)/span;
+
+  // 当前视角对应的可见集合（仅正方向视角用于染色）
+  const dir = view==='top'?'top':view==='front'?'front':view==='left'?'left':null;
+  const visSet = dir ? new Set(visibleSet(cubes,dir)) : null;
+
+  // 收集所有面，按深度排序后绘制
+  const faces=[];
+  cubes.forEach((c,i)=>{
+    const hidden = visSet && !visSet.has(c);
+    for (const f of FACES){
+      const pts = f.v.map(k=>verts(c)[k]);
+      const P = pts.map(v=>project([v[0]-ctr[0], v[1]-ctr[1], v[2]-ctr[2]], W/2, H/2+30, s));
+      // 背面剔除：法线朝相机才画
+      const n = f.n, a=P[0], b=P[1], cc=P[2];
+      const area = (b[0]-a[0])*(cc[1]-a[1]) - (b[1]-a[1])*(cc[0]-a[0]);
+      if (area >= 0) continue;
+      const depth = (P[0][2]+P[1][2]+P[2][2]+P[3][2])/4;
+      faces.push({P, depth, shade:f.shade, hidden});
+    }
+  });
+  faces.sort((p,q)=>q.depth-p.depth);   // 远的先画
+  for (const f of faces){
+    ctx.beginPath();
+    f.P.forEach((p,j)=> j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.closePath();
+    const d = Math.max(0, Math.min(1, (f.depth+2)/4));
+    let col;
+    if (f.hidden) col = `hsl(8,55%,${26+18*d}%)`;              // 红：被挡
+    else          col = `hsl(42,${14+10*(1-d)}%,${44+22*(1-d)}%)`;  // 金灰
+    ctx.fillStyle = col; ctx.fill();
+    ctx.strokeStyle = 'rgba(20,18,14,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+  }
+
+  // 读数
+  const vTop = visibleSet(cubes,'top').length,
+        vFr  = visibleSet(cubes,'front').length,
+        vLf  = visibleSet(cubes,'left').length;
+  const shown = dir ? (dir==='top'?vTop:dir==='front'?vFr:vLf) : N;
+  document.getElementById('visN').textContent = shown;
+  document.getElementById('visLbl').textContent = dir
+      ? ({top:'从正上方看得到', front:'从正前方看得到', left:'从正左方看得到'})[dir]
+      : '立体视角 · 共';
+  document.getElementById('tot').textContent = N + ' 块';
+  document.getElementById('c_top').textContent   = vTop + ' 个' + (vTop<N?'（挡 '+(N-vTop)+'）':'');
+  document.getElementById('c_front').textContent = vFr  + ' 个' + (vFr<N?'（挡 '+(N-vFr)+'）':'');
+  document.getElementById('c_left').textContent  = vLf  + ' 个' + (vLf<N?'（挡 '+(N-vLf)+'）':'');
+}
+
+function verts(c){                       // 单位立方体 8 顶点（格距 1）
+  const [x,y,z]=c, o=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+  return o.map(v=>[x+v[0], y+v[1], z+v[2]]);
+}
+const FACES = [
+  {v:[4,5,6,7], n:[0,0, 1], shade:.95},  // 顶
+  {v:[0,3,2,1], n:[0,0,-1], shade:.45},  // 底
+  {v:[0,1,5,4], n:[0,-1,0], shade:.72},  // 前
+  {v:[3,7,6,2], n:[0, 1,0], shade:.62},  // 后
+  {v:[0,4,7,3], n:[-1,0,0], shade:.82},  // 左
+  {v:[1,2,6,5], n:[ 1,0,0], shade:.55},  // 右
+];
+
+// ── 交互 ──
+let drag=null;
+cv.addEventListener('pointerdown', e=>{ drag={x:e.clientX,y:e.clientY,yaw,pitch}; cv.setPointerCapture(e.pointerId); view='iso'; syncBtns(); });
+cv.addEventListener('pointermove', e=>{
+  if(!drag) return;
+  yaw = drag.yaw + (e.clientX-drag.x)*0.010;
+  pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + (e.clientY-drag.y)*0.010));
+  draw();
+});
+cv.addEventListener('pointerup', ()=>{ drag=null; });
+
+function setView(v){
+  view=v;
+  if(v==='top'){   yaw=0;        pitch=Math.PI/2-0.001; }   // 从正上方往下看
+  if(v==='front'){ yaw=0;        pitch=0.001; }
+  if(v==='left'){  yaw=Math.PI/2;pitch=0.001; }
+  if(v==='iso'){   yaw=-0.62;    pitch=0.52; }
+  syncBtns(); draw();
+}
+function syncBtns(){
+  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on', b.dataset.view===view));
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+document.getElementById('reset').addEventListener('click',()=>{ zoom=1; setView('iso'); });
+
+// 分组按钮
+const gbar=document.getElementById('groups');
+ORDER.forEach(k=>{
+  const b=document.createElement('button');
+  b.textContent = k + '（' + GROUPS[k].length + '块）';
+  b.dataset.g=k; if(k===cur) b.classList.add('on');
+  b.addEventListener('click',()=>{
+    cur=k;
+    document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on', x.dataset.g===k));
+    draw();
+  });
+  gbar.appendChild(b);
+});
+
+resize(); syncBtns();
+</script>
+</body>
+</html>

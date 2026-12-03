@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>寻找生活中的立体图形</title>
+<style>
+  :root{
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --r-sm:8px; --r-md:14px; --r-lg:22px; --r-pill:999px;
+    --e1:0 2px 6px rgba(40,30,18,.16); --e2:0 6px 18px rgba(40,30,18,.26); --e3:0 16px 44px rgba(30,20,10,.42);
+    --t-fast:.16s cubic-bezier(.4,0,.2,1); --t-mid:.24s cubic-bezier(.4,0,.2,1);
+    /* 儿童房色系:主=米黄木色 辅=天蓝 点缀=橙 */
+    --base:#F7F2E7; --wood:#C79A63; --sky:#4A90D9; --sky-2:#2F6FB0; --accent:#F07A2B;
+    --ink:#2E3A45; --ink-2:#5C6B78; --ok:#3FA463;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none;overflow:hidden}
+  body{background:#0E1A24;color:var(--ink);display:flex;flex-direction:column}
+  #bg{position:fixed;inset:0;background-size:cover;background-position:center;z-index:0;transition:opacity var(--t-mid)}
+  #bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,30,.10),rgba(10,20,30,.34))}
+  header{position:relative;z-index:2;display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);
+    background:rgba(247,242,231,.92);backdrop-filter:blur(8px);box-shadow:var(--e2)}
+  header h1{margin:0;font-size:19px;letter-spacing:2px;color:var(--sky-2)}
+  header .tag{font-size:14px;color:var(--ink-2);background:#fff;border:1px solid rgba(47,111,176,.22);
+    padding:var(--s1) var(--s3);border-radius:var(--r-pill);white-space:nowrap}
+  header .bar{flex:1;height:10px;background:rgba(47,111,176,.14);border-radius:var(--r-pill);overflow:hidden}
+  header .bar i{display:block;height:100%;width:0;border-radius:var(--r-pill);transition:width var(--t-mid);
+    background:linear-gradient(90deg,#6FB1E0,var(--sky-2))}
+  header button{font-family:inherit;font-size:14px;padding:var(--s2) var(--s4);border-radius:var(--r-pill);
+    border:1px solid rgba(47,111,176,.3);background:#fff;color:var(--sky-2);cursor:pointer;transition:all var(--t-fast)}
+  header button:hover{background:var(--sky-2);color:#fff;transform:translateY(-1px)}
+
+  main{position:relative;z-index:1;flex:1;min-height:0}
+  #cv{display:block;width:100%;height:100%}
+
+  #task{position:absolute;top:var(--s4);left:50%;transform:translateX(-50%);z-index:3;
+    background:rgba(255,255,255,.94);border-radius:var(--r-pill);padding:var(--s3) var(--s6);
+    box-shadow:var(--e2);font-size:21px;font-weight:bold;color:var(--ink);white-space:nowrap;
+    display:flex;align-items:center;gap:var(--s3)}
+  #task .num{font-size:26px;color:var(--accent)}
+  #task .found{font-size:17px;color:var(--ok);font-weight:normal}
+
+  #shelf{position:absolute;left:var(--s5);bottom:var(--s4);z-index:3;background:rgba(255,255,255,.92);
+    border-radius:var(--r-md);padding:var(--s3) var(--s4);box-shadow:var(--e1);font-size:14px;color:var(--ink-2)}
+  #shelf .items{display:flex;gap:var(--s1);margin-top:var(--s2);flex-wrap:wrap;max-width:260px}
+  #shelf .it{width:26px;height:26px;border-radius:var(--r-sm);background:#EDE6D6;border:1px solid rgba(0,0,0,.08);
+    display:flex;align-items:center;justify-content:center;font-size:15px}
+
+  #toast{position:absolute;top:24%;left:50%;transform:translateX(-50%);z-index:4;font-size:22px;font-weight:bold;
+    padding:var(--s3) var(--s5);border-radius:var(--r-pill);background:rgba(46,58,69,.92);color:#fff;
+    box-shadow:var(--e2);opacity:0;transition:opacity var(--t-mid);pointer-events:none;white-space:nowrap}
+  #toast.ok{background:var(--ok)}
+
+  .ovl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:9;
+    background:rgba(14,26,36,.62);backdrop-filter:blur(3px)}
+  .ovl.show{display:flex}
+  #box{background:var(--base);border-radius:var(--r-lg);padding:var(--s6);max-width:92vw;max-height:90vh;
+    overflow:auto;box-shadow:var(--e3)}
+  #box h2{margin:0 0 var(--s2);font-size:27px;color:var(--sky-2);text-align:center}
+  #box .sub{margin:0 0 var(--s5);text-align:center;font-size:14px;color:var(--ink-2)}
+  #lvGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s4)}
+  .lv{position:relative;background:#fff;border:2px solid rgba(47,111,176,.18);border-radius:var(--r-md);
+    padding:var(--s4) var(--s3);cursor:pointer;font-family:inherit;text-align:center;
+    transition:transform var(--t-fast),box-shadow var(--t-fast),border-color var(--t-fast)}
+  .lv:hover{transform:translateY(-4px);box-shadow:var(--e2);border-color:var(--sky)}
+  .lv .n{display:block;font-size:24px;font-weight:bold;color:var(--sky-2);line-height:1.1}
+  .lv .sh{display:block;font-size:26px;margin:var(--s1) 0}
+  .lv .t{display:block;font-size:14px;color:var(--ink);font-weight:bold}
+  .lv .c{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
+  .lv.done{border-color:var(--ok);background:#F0FAF3}
+  .lv.done::after{content:'✓';position:absolute;right:var(--s2);top:2px;color:var(--ok);font-weight:bold;font-size:17px}
+  #verTag{position:fixed;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.45);z-index:99;pointer-events:none}
+  #loadTip{position:absolute;top:46%;left:50%;transform:translateX(-50%);z-index:6;background:rgba(46,58,69,.9);
+    color:#fff;font-size:18px;padding:var(--s3) var(--s5);border-radius:var(--r-md);box-shadow:var(--e2)}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<header>
+  <h1>🔷 寻找生活中的立体图形</h1>
+  <span class="tag" id="lvTag">一年级</span>
+  <div class="bar"><i id="bar"></i></div>
+  <span class="tag" id="pager"></span>
+  <button id="menuBtn">☰ 选关</button>
+</header>
+<main>
+  <canvas id="cv"></canvas>
+  <div id="task">找出所有的 <span class="num" id="shapeName"></span><span class="found" id="found"></span></div>
+  <div id="shelf">🎁 已找到<div class="items" id="shelfItems"></div></div>
+  <div id="toast"></div>
+  <div id="loadTip">🧸 正在准备场景…</div>
+
+  <div class="ovl show" id="menuOvl"><div id="box">
+    <h2>🔷 寻找生活中的立体图形</h2>
+    <p class="sub">一年级 · 在生活场景里认出 正方体 / 长方体 / 圆柱 / 球</p>
+    <div id="lvGrid"></div>
+  </div></div>
+
+  <div class="ovl" id="doneOvl"><div id="box">
+    <h2 id="doneTitle">🎉 都找到啦!</h2>
+    <p class="sub" id="doneSub"></p>
+    <div style="text-align:center">
+      <button id="nextLv" style="font-family:inherit;font-size:17px;padding:var(--s3) var(--s6);border:none;
+        border-radius:var(--r-pill);background:var(--ok);color:#fff;font-weight:bold;cursor:pointer">下一关 →</button>
+    </div>
+  </div></div>
+</main>
+<div id="verTag">v1</div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="../模型/objects.glb.js"></script>
+<script>
+/* ===================== 数据 ===================== */
+const SHAPES = {
+  cube:     { name:'正方体', icon:'🟥', desc:'6 个一模一样的面' },
+  cuboid:   { name:'长方体', icon:'📦', desc:'6 个面,对面一样大' },
+  cylinder: { name:'圆柱',   icon:'🥫', desc:'上下两个圆面' },
+  sphere:   { name:'球',     icon:'⚽', desc:'圆圆的,能滚动' },
+};
+const OBJ_SHAPE = { dice:'cube', gift:'cube', rubik:'cube', carton:'cube',
+  book:'cuboid', tv:'cuboid', fridge:'cuboid', eraser:'cuboid',
+  cup:'cylinder', can:'cylinder', penholder:'cylinder', candle:'cylinder',
+  ball:'sphere', globe:'sphere', watermelon:'sphere', bulb:'sphere' };
+const OBJ_NAME = { dice:'骰子', gift:'礼物盒', rubik:'魔方', carton:'纸箱',
+  book:'图书', tv:'电视', fridge:'冰箱', eraser:'橡皮',
+  cup:'水杯', can:'罐头', penholder:'笔筒', candle:'蜡烛',
+  ball:'皮球', globe:'地球仪', watermelon:'西瓜', bulb:'灯泡' };
+
+const LEVELS = [
+  { id:1, scene:'客厅', want:['cube'],     title:'找出所有正方体', tip:'方方正正、6 个面一样大的就是正方体' },
+  { id:2, scene:'厨房', want:['cylinder'], title:'找出所有圆柱',   tip:'上下是两个圆面、侧面滑滑的就是圆柱' },
+  { id:3, scene:'教室', want:['sphere'],   title:'找出所有球',     tip:'圆圆的、往哪都能滚的就是球' },
+  { id:4, scene:'卧室', want:['cuboid'],   title:'找出所有长方体', tip:'6 个面,对面的两个面一样大' },
+  { id:5, scene:'公园', want:['sphere','cylinder'], title:'找出所有能滚动的', tip:'球和圆柱都会滚哦' },
+  { id:6, scene:'超市', want:['cube','cuboid'],     title:'找出所有有 6 个面的', tip:'正方体和长方体都有 6 个面' },
+  { id:7, scene:'客厅', want:['sphere','cube'],     title:'找出球和正方体', tip:'看清目标,别点错' },
+  { id:8, scene:'教室', want:['cube','cuboid','cylinder','sphere'], title:'全部找出来!', tip:'四种图形都在场景里,一个个找齐' },
+];
+
+/* ===================== 3D ===================== */
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearAlpha(0);        // 透明画布,露出场景背景图
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(46, 1, .1, 200);
+scene.add(new THREE.HemisphereLight(0xfff6e8, 0x9aa5ad, .95));
+const sun = new THREE.DirectionalLight(0xfff2dc, 1.25);
+sun.position.set(5, 12, 8); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+scene.add(new THREE.DirectionalLight(0xffffff, .3).translateX(-7).translateY(4).translateZ(-6));
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({ color: 0xE9E0CD, roughness: 1, transparent: true, opacity: 0 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const MODELS = {};                     // 名字 → 已归一化的 Group
+let READY = false;
+const state = { lv: 0, found: [], targets: [], hits: [], locked: false, total: 0 };
+
+function b64ToBuf(b64){ const s = atob(b64), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+
+function loadModels(){
+  return new Promise((res, rej) => {
+    new THREE.GLTFLoader().parse(b64ToBuf(OBJECTS_GLB_B64), '', g => {
+      [...g.scene.children].forEach(o => {                 // 必须遍历副本(add 会摘除)
+        const bb = new THREE.Box3().setFromObject(o);
+        const size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+        o.position.sub(c); o.position.y += size.y / 2;
+        const wrap = new THREE.Group(); wrap.add(o);
+        wrap.scale.setScalar(1.25 / Math.max(size.x, size.y, size.z));
+        wrap.userData.name = o.name;
+        MODELS[o.name] = wrap;
+      });
+      res(MODELS);
+    }, rej);
+  });
+}
+
+/* ===================== 关卡 ===================== */
+const $ = id => document.getElementById(id);
+const PROG = 'liti_progress';
+const progress = JSON.parse(localStorage.getItem(PROG) || '{}');
+
+function toast(msg, ok){
+  const t = $('toast'); t.textContent = msg;
+  t.className = ok ? 'ok' : ''; t.style.opacity = 1;
+  clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 1100);
+}
+function renderMenu(){
+  $('lvGrid').innerHTML = LEVELS.map((L, i) => {
+    const cnt = Object.values(OBJ_SHAPE).filter(s => L.want.includes(s)).length;
+    const icons = L.want.map(s => SHAPES[s].icon).join('');
+    return `<button class="lv ${progress[L.id] ? 'done' : ''}" data-i="${i}">
+      <span class="n">${i + 1}</span><span class="sh">${icons}</span>
+      <span class="t">${L.title}</span><span class="c">共 ${cnt} 个</span></button>`;
+  }).join('');
+  $('menuOvl').classList.add('show');
+}
+$('lvGrid').onclick = e => { const b = e.target.closest('.lv'); if (b) startLevel(+b.dataset.i); };
+$('menuBtn').onclick = renderMenu;
+
+function setBg(sceneName){
+  $('bg').style.backgroundImage = `url("../场景/${sceneName}.png")`;
+}
+
+/* 把 16 个物件自然地散落在场景地面上(用关卡种子,布局稳定可复现) */
+function seeded(seed){ let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function placeObjects(seed){
+  state.targets.forEach(o => { if (o.parent) scene.remove(o); });
+  state.hits.forEach(h => { if (h.parent) scene.remove(h); });
+  state.targets = []; state.hits = [];
+  const rnd = seeded(seed * 7919 + 13);
+  const names = Object.keys(OBJ_SHAPE);
+  // 地板可用区域(避开左右两侧的家具),分 4 行 4 列再抖动
+  const cols = 6, rows = Math.ceil(names.length / cols);
+  names.forEach((n, i) => {
+    const g = MODELS[n].clone();
+    const col = i % cols, row = Math.floor(i / cols);
+    const jx = (rnd() - .5) * 1.5, jz = (rnd() - .5) * 1.0;
+    const x = (col - (cols - 1) / 2) * 2.7 + (row % 2) * 0.7 + jx;
+    const z = (row - (rows - 1) / 2) * 3.0 + jz;
+    g.position.set(x, 0, z);
+    g.rotation.y = (rnd() - .5) * 1.1;                      // 各自转一点,不呆板
+    g.scale.multiplyScalar(1 + (rnd() - .5) * .18);          // 大小略有差异
+    g.userData.name = n; g.userData.shape = OBJ_SHAPE[n]; g.userData.baseY = 0;
+    scene.add(g); state.targets.push(g);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.1, 2.1),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    h.position.set(x, .9, z); h.userData.idx = i;
+    scene.add(h); state.hits.push(h);
+  });
+}
+
+function startLevel(i){
+  const L = LEVELS[i];
+  state.lv = i; state.found = []; state.locked = false;
+  state.total = Object.values(OBJ_SHAPE).filter(s => L.want.includes(s)).length;
+  $('shapeName').textContent = L.want.map(s => SHAPES[s].name).join(' 和 ');
+  $('lvTag').textContent = `第 ${i + 1} 关 · ${L.scene}`;
+  $('found').textContent = `(0 / ${state.total})`;
+  $('bar').style.width = '0%';
+  $('shelfItems').innerHTML = '';
+  setBg(L.scene);
+  placeObjects(L.id);
+  $('menuOvl').classList.remove('show'); $('doneOvl').classList.remove('show');
+  fit();
+}
+function tick(){
+  const L = LEVELS[state.lv];
+  $('found').textContent = `(${state.found.length} / ${state.total})`;
+  $('bar').style.width = (state.found.length / state.total * 100) + '%';
+  $('shelfItems').innerHTML = state.found.map(n =>
+    `<div class="it" title="${OBJ_NAME[n]}">${SHAPES[OBJ_SHAPE[n]].icon}</div>`).join('');
+  if (state.found.length >= state.total) {
+    progress[L.id] = 1; localStorage.setItem(PROG, JSON.stringify(progress));
+    setTimeout(() => {
+      const last = state.lv === LEVELS.length - 1;
+      $('doneTitle').textContent = last ? '🏆 全部通关!' : '🎉 都找到啦!';
+      $('doneSub').innerHTML = last
+        ? '你已经能认出生活中的<b>正方体、长方体、圆柱和球</b>了!'
+        : `${L.title} —— 共 ${state.total} 个,一个不落。<br>${L.tip}`;
+      $('nextLv').textContent = last ? '☰ 回到选关' : '下一关 →';
+      $('doneOvl').classList.add('show');
+    }, 500);
+  }
+}
+$('nextLv').onclick = () => {
+  const last = state.lv === LEVELS.length - 1;
+  $('doneOvl').classList.remove('show');
+  if (last) renderMenu(); else startLevel(state.lv + 1);
+};
+
+/* ===================== 点选 ===================== */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+cv.addEventListener('pointerdown', e => {
+  if (state.locked || !READY) return;
+  const r = cv.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(state.hits)[0];
+  if (!hit) return;
+  pick(hit.object.userData.idx);
+});
+function pick(i){
+  const L = LEVELS[state.lv], o = state.targets[i];
+  if (!o || o.userData.done) return;
+  const want = L.want.includes(o.userData.shape);
+  if (want) {
+    o.userData.done = 1; o.userData.collect = 1;
+    state.found.push(o.userData.name);
+    toast(`✅ 对了!这是${SHAPES[o.userData.shape].name}`, true);
+    tick();
+  } else {
+    toast(`💡 这是${OBJ_NAME[o.userData.name]},它是${SHAPES[o.userData.shape].name}`, false);
+    o.userData.shake = 14;
+  }
+}
+
+/* ===================== 相机 / 循环 ===================== */
+function fit(){
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const tan = Math.tan(camera.fov * Math.PI / 360);
+  const need = 20;                                   // 需要看到的横向宽度
+  const d = Math.max(need / (2 * tan * camera.aspect), 13.5);
+  camera.position.set(0, d * 0.52 + 1.2, d);
+  camera.lookAt(0, 1.0, 0);
+}
+addEventListener('resize', fit);
+(function loop(){
+  requestAnimationFrame(loop);
+  const t = performance.now() / 1000;
+  state.targets.forEach((o, i) => {
+    if (o.userData.collect) {
+      o.position.y += .12; o.scale.multiplyScalar(.9);
+      if (o.scale.x < .05) o.visible = false;
+    } else {
+      o.position.y = o.userData.baseY + Math.sin(t * 1.2 + i * .6) * .07;
+    }
+    if (o.userData.shake) { o.position.x += Math.sin(t * 45) * .05; if (--o.userData.shake <= 0) o.userData.shake = 0; }
+  });
+  renderer.render(scene, camera);
+})();
+
+/* ===================== 启动 ===================== */
+fit();
+const tip = $('loadTip');
+loadModels().then(() => {
+  READY = true;
+  renderer.render(scene, camera); renderer.render(scene, camera);   // 预热:先传贴图,避免开场空白
+  tip.style.display = 'none';
+  renderMenu();
+}).catch(e => {
+  tip.style.background = 'rgba(180,40,40,.92)';
+  tip.innerHTML = '⚠ 模型加载失败<br>' + String(e && e.message || e) + '<br><span style="font-size:13px">请按 Ctrl+F5 强制刷新</span>';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>认识立体图形 · 精致版</title>
+<style>
+  :root{
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --r-sm:8px; --r-md:14px; --r-lg:22px; --r-pill:999px;
+    --e1:0 2px 6px rgba(40,30,18,.16); --e2:0 6px 18px rgba(40,30,18,.26); --e3:0 16px 44px rgba(30,20,10,.42);
+    --t-fast:.16s cubic-bezier(.4,0,.2,1); --t-mid:.24s cubic-bezier(.4,0,.2,1);
+    --base:#F7F2E7; --wood:#C79A63; --sky:#4A90D9; --sky-2:#2F6FB0; --accent:#F07A2B;
+    --ink:#2E3A45; --ink-2:#5C6B78; --ok:#3FA463;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none;overflow:hidden}
+  body{background:#dfe7ee;color:var(--ink);display:flex;flex-direction:column}
+  #bg{position:fixed;inset:0;background-size:cover;background-position:center;z-index:0;transition:opacity var(--t-mid)}
+  #bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,20,30,.06),rgba(10,20,30,.26))}
+  header{position:relative;z-index:2;display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);
+    background:rgba(247,242,231,.92);backdrop-filter:blur(8px);box-shadow:var(--e2)}
+  header h1{margin:0;font-size:19px;letter-spacing:2px;color:var(--sky-2)}
+  header .tag{font-size:14px;color:var(--ink-2);background:#fff;border:1px solid rgba(47,111,176,.22);
+    padding:var(--s1) var(--s3);border-radius:var(--r-pill);white-space:nowrap}
+  header .bar{flex:1;height:10px;background:rgba(47,111,176,.14);border-radius:var(--r-pill);overflow:hidden}
+  header .bar i{display:block;height:100%;width:0;border-radius:var(--r-pill);transition:width var(--t-mid);
+    background:linear-gradient(90deg,#6FB1E0,var(--sky-2))}
+  header button{font-family:inherit;font-size:14px;padding:var(--s2) var(--s4);border-radius:var(--r-pill);
+    border:1px solid rgba(47,111,176,.3);background:#fff;color:var(--sky-2);cursor:pointer;transition:all var(--t-fast)}
+  header button:hover{background:var(--sky-2);color:#fff;transform:translateY(-1px)}
+  main{position:relative;z-index:1;flex:1;min-height:0}
+  #cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  #cv.drag{cursor:grabbing}
+
+  /* 顶部任务条(三种模式共用) */
+  #task{position:absolute;top:var(--s4);left:50%;transform:translateX(-50%);z-index:3;max-width:92vw;
+    background:rgba(255,255,255,.95);border-radius:var(--r-lg);padding:var(--s3) var(--s6);
+    box-shadow:var(--e2);font-size:21px;font-weight:bold;color:var(--ink);
+    display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;justify-content:center}
+  #task .num{font-size:25px;color:var(--accent)}
+  #task .found{font-size:17px;color:var(--ok);font-weight:normal}
+  #task .hint{font-size:14px;color:var(--ink-2);font-weight:normal}
+
+  /* 已找到 */
+  #shelf{position:absolute;left:var(--s5);bottom:var(--s4);z-index:3;background:rgba(255,255,255,.92);
+    border-radius:var(--r-md);padding:var(--s3) var(--s4);box-shadow:var(--e1);font-size:14px;color:var(--ink-2)}
+  #shelf .items{display:flex;gap:var(--s1);margin-top:var(--s2);flex-wrap:wrap;max-width:300px}
+  #shelf .it{width:28px;height:28px;border-radius:var(--r-sm);background:#EDE6D6;border:1px solid rgba(0,0,0,.08);
+    display:flex;align-items:center;justify-content:center;font-size:16px}
+
+  /* 右下角操作区 */
+  #tools{position:absolute;right:var(--s5);bottom:var(--s4);z-index:3;display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;
+    justify-content:flex-end;max-width:60vw}
+  #tools button{font-family:inherit;font-size:15px;padding:var(--s3) var(--s5);border-radius:var(--r-pill);
+    border:none;background:#fff;color:var(--sky-2);box-shadow:var(--e1);cursor:pointer;transition:all var(--t-fast)}
+  #tools button:hover{transform:translateY(-2px);box-shadow:var(--e2)}
+  #tools .primary{background:var(--ok);color:#fff;font-weight:bold}
+  #tools .num{background:var(--accent);color:#fff;font-weight:bold;font-size:19px;min-width:56px}
+  #tools .num.on{outline:3px solid var(--sky-2);outline-offset:2px}
+  #tools .lbl{font-size:14px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+
+  /* 图示小窗(搭建关:照着拼) */
+  #ref{position:absolute;left:var(--s5);top:var(--s4);z-index:3;width:264px;background:rgba(255,255,255,.94);
+    border-radius:var(--r-md);padding:var(--s3);box-shadow:var(--e2);text-align:center}
+  #ref .t{font-size:14px;color:var(--ink-2);margin-bottom:var(--s2)}
+  #refCv{width:100%;height:auto;display:block;border-radius:var(--r-sm);background:#EAF0F5}
+  #ref .c{font-size:14px;color:var(--accent);font-weight:bold;margin-top:var(--s2);min-height:20px}
+
+  /* 排队关:提示条 */
+  #orderTip{position:absolute;left:50%;bottom:var(--s5);transform:translateX(-50%);z-index:3;
+    background:rgba(46,58,69,.94);color:#fff;font-size:22px;font-weight:bold;
+    padding:var(--s3) var(--s6);border-radius:var(--r-lg);box-shadow:var(--e2);white-space:nowrap}
+  #orderTip .c{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-2px;margin:0 4px}
+
+  #toast{position:absolute;top:22%;left:50%;transform:translateX(-50%);z-index:5;font-size:22px;font-weight:bold;
+    padding:var(--s3) var(--s5);border-radius:var(--r-pill);background:rgba(46,58,69,.93);color:#fff;
+    box-shadow:var(--e2);opacity:0;transition:opacity var(--t-mid);pointer-events:none;white-space:nowrap}
+  #toast.ok{background:var(--ok)}
+  .ovl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:9;
+    background:rgba(14,26,36,.66);backdrop-filter:blur(3px)}
+  .ovl.show{display:flex}
+  #box{background:var(--base);border-radius:var(--r-lg);padding:var(--s6);max-width:94vw;max-height:90vh;
+    overflow:auto;box-shadow:var(--e3)}
+  #box h2{margin:0 0 var(--s2);font-size:27px;color:var(--sky-2);text-align:center}
+  #box .sub{margin:0 0 var(--s5);text-align:center;font-size:14px;color:var(--ink-2)}
+  #lvGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s4)}
+  .lv{position:relative;background:#fff;border:2px solid rgba(47,111,176,.18);border-radius:var(--r-md);
+    padding:var(--s4) var(--s3);cursor:pointer;font-family:inherit;text-align:center;
+    transition:transform var(--t-fast),box-shadow var(--t-fast),border-color var(--t-fast)}
+  .lv:hover{transform:translateY(-4px);box-shadow:var(--e2);border-color:var(--sky)}
+  .lv .n{display:block;font-size:22px;font-weight:bold;color:var(--sky-2);line-height:1.1}
+  .lv .sh{display:block;font-size:24px;margin:var(--s1) 0}
+  .lv .t{display:block;font-size:13px;color:var(--ink);font-weight:bold;line-height:1.4}
+  .lv .c{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
+  .lv.done{border-color:var(--ok);background:#F0FAF3}
+  .lv.done::after{content:'✓';position:absolute;right:var(--s2);top:2px;color:var(--ok);font-weight:bold;font-size:17px}
+  .lv.grp{grid-column:span 5;text-align:left;padding:var(--s2) var(--s3);font-size:14px;color:var(--ink-2);
+    background:transparent;border:none;cursor:default;font-weight:bold}
+  .lv.grp:hover{transform:none;box-shadow:none}
+  #verTag{position:fixed;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.45);z-index:99;pointer-events:none}
+  #loadTip{position:absolute;top:46%;left:50%;transform:translateX(-50%);z-index:6;background:rgba(46,58,69,.9);
+    color:#fff;font-size:18px;padding:var(--s3) var(--s5);border-radius:var(--r-md);box-shadow:var(--e2)}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<header>
+  <h1>🔷 认识立体图形 · 精致版</h1>
+  <span class="tag" id="lvTag">一年级</span>
+  <div class="bar"><i id="bar"></i></div>
+  <span class="tag" id="pager"></span>
+  <button id="muteBtn">🔊 声音</button>
+  <button id="menuBtn">☰ 选关</button>
+  <button id="resetBtn">↺ 重来</button>
+</header>
+<main>
+  <canvas id="cv"></canvas>
+
+  <div id="task"><span id="taskMain"></span><span class="found" id="found"></span></div>
+  <div id="ref" style="display:none">
+    <div class="t">照着拼出这个样子</div>
+    <canvas id="refCv" width="440" height="330"></canvas>
+    <div class="c" id="refCount"></div>
+  </div>
+  <div id="shelf">🎁 已找到<div class="items" id="shelfItems"></div></div>
+  <div id="tools"></div>
+  <div id="orderTip" style="display:none"></div>
+  <div id="toast"></div>
+  <div id="loadTip">🧸 正在准备场景…</div>
+
+  <div class="ovl show" id="menuOvl"><div id="box">
+    <h2>🔷 认识立体图形 · 精致版</h2>
+    <p class="sub">一年级 · 找图形 / 照着拼 / 排队摆</p>
+    <div id="lvGrid"></div>
+  </div></div>
+  <div class="ovl" id="doneOvl"><div id="box">
+    <h2 id="doneTitle">🎉 过关啦!</h2>
+    <p class="sub" id="doneSub"></p>
+    <div style="text-align:center">
+      <button id="nextLv" style="font-family:inherit;font-size:17px;padding:var(--s3) var(--s6);border:none;
+        border-radius:var(--r-pill);background:var(--ok);color:#fff;font-weight:bold;cursor:pointer">下一关 →</button>
+    </div>
+  </div></div>
+</main>
+<div id="hint0" style="position:fixed;left:4px;bottom:4px;font-size:11px;color:#900;z-index:200;background:#fff"></div>
+<div id="verTag">v2</div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script src="../lib/RoundedBoxGeometry.js"></script>
+<script src="../模型/rooms.glb.js"></script>
+<script src="../模型/rooms.js"></script>
+<script src="../配音/voice.js"></script>
+<script>
+/* ===================== 数据 ===================== */
+const $ = id => document.getElementById(id);
+const PLACED = ROOMS_DATA.placed;                  // 场景 -> [{node,shape,cn,pos}]
+const ROOMOFF = ROOMS_DATA.offset;                 // 场景 -> [x,y,z]
+const SHAPES = {
+  cube:     { name:'正方体', icon:'🟥', desc:'6 个面一样大' },
+  cuboid:   { name:'长方体', icon:'📦', desc:'6 个面,对面一样大' },
+  cylinder: { name:'圆柱',   icon:'🥫', desc:'上下两个圆面' },
+  sphere:   { name:'球',     icon:'⚽', desc:'圆圆的,能滚动' },
+};
+const GROUP = (title, items) => ({ grp:title, items });
+
+const LEVELS = [
+  GROUP('第一组 · 在生活场景里找图形', [
+    { mode:'find', scene:'客厅', want:['cube'],     title:'找出所有正方体', tip:'方方正正、6 个面一样大的就是正方体' },
+    { mode:'find', scene:'厨房', want:['cylinder'], title:'找出所有圆柱',   tip:'上下是两个圆面、侧面滑滑的就是圆柱' },
+    { mode:'find', scene:'教室', want:['sphere'],   title:'找出所有球',     tip:'圆圆的、往哪都能滚的就是球' },
+    { mode:'find', scene:'卧室', want:['cuboid'],   title:'找出所有长方体', tip:'6 个面,对面的两个面一样大' },
+    { mode:'find', scene:'超市', want:['sphere','cylinder'], title:'找出所有能滚动的', tip:'球和圆柱都会滚哦' },
+  ]),
+  GROUP('第二组 · 照着拼一拼,数一数', [
+    { mode:'build', title:'照着拼出这个图形', tip:'点空地放一块,点方块上面再叠一块;点方块的侧面可以拿掉' },
+    { mode:'build', title:'照着拼出这个图形', tip:'有的方块藏在后面,别忘了数它' },
+    { mode:'build', title:'照着拼出这个图形', tip:'看清楚每一层各有几块' },
+  ]),
+  GROUP('第三组 · 按顺序排队', [
+    { mode:'queue', title:'按提示把方块摆到对应的格子里', tip:'先点一个方块,再点下面的数字格子' },
+  ]),
+];
+const FLAT = LEVELS.flatMap(g => g.items);
+const Q = new URLSearchParams(location.search);   // 深链 ?i=N 见文件末尾
+
+/* ===================== 3D 基础 ===================== */
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearAlpha(0);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(46, 1, .1, 300);
+scene.add(new THREE.HemisphereLight(0xfff6e8, 0x9aa5ad, .95));
+const sun = new THREE.DirectionalLight(0xfff2dc, 1.25);
+sun.position.set(6, 14, 9); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -14; sun.shadow.camera.right = 14;
+sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
+scene.add(sun);
+scene.add(new THREE.DirectionalLight(0xffffff, .3).translateX(-7).translateY(4).translateZ(-6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
+  new THREE.MeshStandardMaterial({ color: 0xE9E0CD, roughness: 1, transparent: true, opacity: 0 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+/* ---- 相机:官方 OrbitControls(拖拽转 / 滚轮缩放 / 右键或双指平移) ---- */
+const controls = new THREE.OrbitControls(camera, cv);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = 4; controls.maxDistance = 60;
+controls.maxPolarAngle = Math.PI * .48;          // 不让相机钻到地板下面
+controls.target.set(0, 1.2, 0);
+/* r 距离 · phi 极角(与竖直方向的夹角,越小越俯视) · az 方位角(绕 Y 轴,0 = 正对城门) */
+function camReset(r = 20, phi = .95, az = 0) {
+  const t = controls.target;
+  camera.position.set(
+    t.x + r * Math.sin(phi) * Math.sin(az),
+    t.y + r * Math.cos(phi),
+    t.z + r * Math.sin(phi) * Math.cos(az));
+  controls.update();
+}
+/* 搭建关的相机角度:方位角 45° + 极角 .955(≈等轴测),和左上角图示同一个朝向 ——
+   小朋友看图照着摆,不用在脑子里把图形转过来 */
+const ISO_AZ = Math.PI / 4, ISO_PHI = .955, ISO_R = 13;
+const lookIso = () => { controls.target.set(0, 0, 0); camReset(ISO_R, ISO_PHI, ISO_AZ); };
+// 点击判定要自己来(OrbitControls 不管"点一下"):记下按下位置,松手时位移小才算点击
+let _dn = null;
+cv.addEventListener('pointerdown', e => { _dn = { x: e.clientX, y: e.clientY, m: 0 }; });
+cv.addEventListener('pointermove', e => {
+  if (_dn) _dn.m += Math.abs(e.clientX - _dn.x) + Math.abs(e.clientY - _dn.y), _dn.x = e.clientX, _dn.y = e.clientY;
+});
+cv.addEventListener('pointerup', e => { if (_dn && _dn.m < 6) tap(e); _dn = null; });
+cv.addEventListener('pointercancel', () => { _dn = null; });
+
+/* ===================== 载入模型 ===================== */
+const ROOM_NODES = {};       // 节点名 -> 3D 物件
+let ROOT_OBJS = [], READY = false;
+let ROOM_GROUP = null;       // 装整份房间的容器(每关复用)
+function b64ToBuf(b64){ const s = atob(b64), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+function loadModels(){
+  return new Promise((res, rej) => {
+    new THREE.GLTFLoader().parse(b64ToBuf(ROOMS_GLB_B64), '', g => {
+      ROOT_OBJS = [...g.scene.children];
+      ROOT_OBJS.forEach(o => {
+        o.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+        ROOM_NODES[o.name] = o;
+      });
+      res(ROOM_NODES);
+    }, rej);
+  });
+}
+
+/* ===================== 通用 ===================== */
+const PROG = 'liti2_progress';
+const progress = JSON.parse(localStorage.getItem(PROG) || '{}');
+let state = { i: 0, mode: 'find', locked: false, total: 0, found: [], group: null, sel: null };
+
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.className = ok ? 'ok' : '';
+  t.style.opacity = 1; clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 1400);
+}
+function setBg(name) { $('bg').style.backgroundImage = name ? `url("../场景/${name}.png")` : 'none'; }
+/* ===================== 配音 =====================
+   音频由 配音/gen_voice.py 预先生成(音色克隆自 F:\声音模板\奶音_ref15.wav),
+   打包进 配音/voice.js 内联加载 —— file:// 下 fetch 会被拦,必须内联。
+   游戏会说的每一句话都登记在下面的 VOICE_STATIC / voiceDynamic() 里,
+   生成脚本直接把它们抽出来跑,所以**改了台词要回来改这两处**。
+   句子缺了不会崩,只是那句没声音。 */
+const VOICE = (typeof VOICE_FILES === 'undefined') ? {} : VOICE_FILES;   // 句子 -> mp3 文件名
+let MUTED = localStorage.getItem('liti2_mute') === '1';
+let _voQ = [], _voBusy = false, _voCur = null;
+function _voNext() {
+  if (_voBusy) return;
+  const t = _voQ.shift();
+  if (t === undefined) return;
+  const f = VOICE[t];
+  if (!f) return _voNext();                          // 这句没录,跳过,别卡住后面的
+  _voBusy = true;
+  _voCur = new Audio('../配音/audio/' + f);
+  _voCur.onended = _voCur.onerror = () => { _voBusy = false; _voNext(); };
+  _voCur.play().catch(() => { _voBusy = false; });
+}
+/* say(句子) 排队念;say(句子, true) = 这句优先,把还没念完的掐掉 */
+function say(text, cut) {
+  if (MUTED || !text) return;
+  if (cut) { _voQ.length = 0; if (_voCur) { _voCur.pause(); _voCur = null; } _voBusy = false; }
+  _voQ.push(text); _voNext();
+}
+function toggleMute() {
+  MUTED = !MUTED; localStorage.setItem('liti2_mute', MUTED ? '1' : '0');
+  if (MUTED) { _voQ.length = 0; if (_voCur) _voCur.pause(); _voBusy = false; _voCur = null; }
+  return MUTED;
+}
+/* ---- 静态台词清单(第 9 关的题面是拼出来的,在 voiceDynamic 里枚举) ---- */
+const VOICE_STATIC = [
+  // 进关念的题干 + 玩法提示(9 关全覆盖)
+  ...FLAT.flatMap(L => [L.title, L.tip]),
+  // 找物体:点对 / 点错(点错那句按房间数据生成,60 件摆件)
+  ...Object.values(SHAPES).map(s => '对了!这是' + s.name),
+  ...Object.values(PLACED).flat().map(a => `这是${a.cn},它是${SHAPES[a.shape].name}`),
+  // 照着拼 + 数方块
+  '拼得一模一样!',
+  '是同一个图形,只是转了个方向!',
+  '是同一个图形,只是翻了个面,像照镜子一样!',
+  '还差一点,再数数看',
+  '多了几块,再看看图示',
+  '你一共用了几块正方体?',
+  '完全正确!',
+  '再数数看,别忘了藏在后面的',
+  // 排队 + 通用
+  '先点一个方块,再点格子',
+  '声音打开啦',
+  '过关啦',
+  '太厉害了,全部通关!',
+];
+function seeded(seed){ let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function clearGroup(g) { if (!g) return; g.traverse(o => { if (o.geometry) o.geometry.dispose?.(); }); scene.remove(g); }
+function tick() {
+  $('found').textContent = state.total ? `(${state.found.length} / ${state.total})` : '';
+  $('bar').style.width = state.total ? (state.found.length / state.total * 100) + '%' : '0%';
+  $('pager').textContent = state.total ? `${state.found.length} / ${state.total}` : '';
+}
+
+/* ===================== 选关 ===================== */
+let flatIdx = 0;
+const IDX = LEVELS.map(g => g.items.map(() => flatIdx++));
+function renderMenu() {
+  let k = 0;
+  $('lvGrid').innerHTML = LEVELS.map((g, gi) =>
+    `<div class="lv grp">${g.grp}</div>` + g.items.map((L, li) => {
+      const i = IDX[gi][li];
+      const icons = (L.want || []).map(s => SHAPES[s].icon).join('') || (L.mode === 'build' ? '🧱' : '🎨');
+      const extra = L.mode === 'find' ? `共 ${PLACED[L.scene].filter(a => L.want.includes(a.shape)).length} 个`
+                  : L.mode === 'build' ? '照着拼 + 数一数' : '按提示摆放';
+      return `<button class="lv ${progress[i] ? 'done' : ''}" data-i="${i}">
+        <span class="n">${i + 1}</span><span class="sh">${icons}</span>
+        <span class="t">${L.title}</span><span class="c">${extra}</span></button>`;
+    }).join('')).join('');
+  $('menuOvl').classList.add('show');
+}
+$('lvGrid').onclick = e => { const b = e.target.closest('.lv[data-i]'); if (b) startLevel(+b.dataset.i); };
+$('menuBtn').onclick = renderMenu;
+$('muteBtn').onclick = () => {
+  const m = toggleMute();
+  $('muteBtn').textContent = m ? '🔇 静音' : '🔊 声音';
+  if (!m) say('声音打开啦');
+};
+$('muteBtn').textContent = MUTED ? '🔇 静音' : '🔊 声音';
+$('resetBtn').onclick = () => startLevel(state.i);
+
+/* ===================== 启动一关 ===================== */
+function startLevel(i) {
+  state.i = i; state.locked = false; state.found = []; state.sel = null;
+  clearGroup(state.group); state.group = null;
+  const L = FLAT[i];
+  state.mode = L.mode;
+  $('menuOvl').classList.remove('show'); $('doneOvl').classList.remove('show');
+  $('ref').style.display = L.mode === 'build' ? 'block' : 'none';
+  $('orderTip').style.display = L.mode === 'queue' ? 'block' : 'none';
+  $('shelf').style.display = L.mode === 'find' ? 'block' : 'none';
+  $('lvTag').textContent = `第 ${i + 1} 关 · ${L.scene || ''}`;
+  $('taskMain').textContent = L.title;
+  say(L.title, true); say(L.tip);          // 进关先报题干,再念一句怎么玩
+  $('shelfItems').innerHTML = '';
+  if (L.mode === 'find') setBg(''); else setBg('木桌面');
+  $('tools').innerHTML = '';
+  const G = new THREE.Group(); scene.add(G); state.group = G;
+
+  if (L.mode === 'find') startFind(L, G);
+  else if (L.mode === 'build') startBuild(L, G);
+  else startQueue(L, G);
+  // 相机分模式:找物体要俯视(角度太低会被家具挡);搭建关用等轴测角度对齐图示;
+  // 排队关平视。controls.target 每关都要重设 —— 不然从找物体关过来会带着那间房的坐标
+  if (L.mode === 'find') camReset(10.8, .80);
+  else if (L.mode === 'build') lookIso();
+  else { controls.target.set(0, 1.2, 0); camReset(13, .85); }
+  fit();
+  tick();
+}
+
+/* ===================== 模式一:找物体(整间 3D 房) ===================== */
+function startFind(L, G) {
+  const list = PLACED[L.scene], off = ROOMOFF[L.scene] || [0, 0, 0];
+  // 整份房间 GLB 只挂一次,每关靠可见性切到对应那间
+  if (!ROOM_GROUP) {
+    ROOM_GROUP = new THREE.Group();
+    ROOT_OBJS.forEach(o => ROOM_GROUP.add(o));
+    scene.add(ROOM_GROUP);
+  }
+  const cx = off[0], cz = off[2];
+  ROOT_OBJS.forEach(o => {                       // 只显示当前这间房(其余的房间挪得很远)
+    const dx = o.position.x - cx, dz = o.position.z - cz;
+    o.visible = (dx * dx + dz * dz) < 30;
+  });
+  controls.target.set(cx, 1.2, cz);   // 必须设 controls 的 target —— cam 那套已被官方 OrbitControls 取代
+
+  state.total = list.filter(a => L.want.includes(a.shape)).length;
+  const hits = [];
+  list.forEach(a => {
+    const node = ROOM_NODES[a.node]; if (!node) return;
+    const p = new THREE.Vector3(a.pos[0], a.pos[1], a.pos[2]);
+    const bb = new THREE.Box3().setFromObject(node);
+    const size = bb.getSize(new THREE.Vector3());
+    const h = new THREE.Mesh(new THREE.BoxGeometry(
+        Math.max(size.x, .6), Math.max(size.y, .6), Math.max(size.z, .6)),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    h.position.copy(p).setY(p.y + size.y / 2);
+    h.userData.owner = node; h.userData.info = a;
+    G.add(h); hits.push(h);
+  });
+  state.picks = hits;
+  state.onTap = (ray) => {
+    const hs = ray.intersectObjects(state.picks)[0];
+    if (!hs) return;
+    const o = hs.object.userData.owner, a = hs.object.userData.info;
+    if (o.userData.got) return;
+    if (L.want.includes(a.shape)) {
+      o.userData.got = 1; state.found.push(a.key);
+      toast(`✅ 对了!这是${SHAPES[a.shape].name}`, true);
+      say(`对了!这是${SHAPES[a.shape].name}`, true);
+      $('shelfItems').innerHTML = state.found.map(k =>
+        `<div class="it">${SHAPES[(PLACED[L.scene].find(z => z.key === k) || {}).shape || 'cube'].icon}</div>`).join('');
+      tick(); checkDone();
+    } else {
+      toast(`💡 这是${a.cn},它是${SHAPES[a.shape].name}`);
+      say(`这是${a.cn},它是${SHAPES[a.shape].name}`, true);
+      o.userData.shake = 16;
+    }
+  };
+  tick();
+}
+
+/* ===================== 模式二:照着拼 ===================== */
+/* ---- 智能识别:换个摆法也算对 ----
+   同一个图形"绕 Y 轴转 90°/180°/270°""照镜子翻个面""在格子里整体挪个位置",
+   对小朋友来说都是同一个图形 —— 只认死的坐标会把孩子判错。
+   做法:两种摆法各自化成【规范形】再比字符串。规范形 = 枚举 8 种摆法
+   (4 个转角 × 是否镜像),每种先把最小角平移到原点贴住、再按坐标排序,取字典序最小的那个当代表。
+   平移本来就靠"减最小角"这一步消化掉了,所以规范形相同 = 转/翻/挪之后能重合。 */
+function shapeKey(cells, m) {
+  const cs = cells.map(([x, y, z]) => {
+    let a = x, b = (m & 4) ? -z : z;                       // 4 号位 = 照镜子(左右翻)
+    for (let r = 0; r < (m & 3); r++) { const t = a; a = b; b = -t; }   // 绕 Y 轴 90°
+    return [a, y, b];
+  });
+  const mn = [0, 1, 2].map(k => Math.min(...cs.map(c => c[k])));
+  return cs.map(c => [c[0] - mn[0], c[1] - mn[1], c[2] - mn[2]])
+           .sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2])
+           .map(c => c.join(',')).join(';');
+}
+const toCells = keys => keys.map(k => k.split(',').map(Number));
+function matchShape(mine, target) {
+  const a = toCells(mine), b = toCells(target), want = shapeKey(b, 0);
+  if (shapeKey(a, 0) === want) return { ok: 1, how: 'same' };      // 完全一致,或只是整体挪了位置
+  for (let m = 1; m < 8; m++) if (shapeKey(a, m) === want) return { ok: 1, how: (m & 4) ? 'mirror' : 'turn' };
+  return { ok: 0 };
+}
+
+const BUILD_TARGETS = [
+  [ [0,0,0],[1,0,0],[0,0,1] ],                                   // L 形 3 块
+  [ [0,0,0],[1,0,0],[0,0,1],[1,0,1],[0,1,0] ],                   // 台阶 5 块
+  [ [0,0,0],[1,0,0],[0,0,1],[1,0,1],[0,1,0],[1,1,0],[0,1,1] ],   // 缺一角的 2 层 7 块
+];
+function startBuild(L, G) {
+  const bi = FLAT.slice(0, state.i + 1).filter(l => l.mode === 'build').length - 1;
+  const target = BUILD_TARGETS[Math.min(bi, BUILD_TARGETS.length - 1)];
+  state.target = new Set(target.map(p => p.join(',')));
+  state.built = new Map();
+  state.total = 0; state.found = []; tick();
+
+  const CS = 1.6;                                       // 方块边长
+  const gridMat = new THREE.MeshStandardMaterial({ color:0xEAF0F5, roughness:.95 });
+  const N = 4;
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(CS * .96, .08, CS * .96), gridMat);
+    t.position.set((x - (N - 1) / 2) * CS, -.04, (z - (N - 1) / 2) * CS);
+    t.userData.cell = [x, 0, z]; t.receiveShadow = true;
+    G.add(t);
+  }
+  drawRef(target);
+  if (Q.has('solve')) target.forEach(p => addCube(...p));   // ?solve=1 直接摆出答案(验收/比对朝向用)
+  state.onTap = (ray) => {
+    const hits = ray.intersectObjects(G.children, true)[0];
+    if (!hits) return;
+    const o = hits.object;
+    if (o.userData.cell) { addCube(...o.userData.cell); return; }
+    if (o.userData.cube) {
+      const n = hits.face.normal.clone();
+      const p = o.userData.cube;
+      if (n.y > .5) addCube(p[0], p[1] + 1, p[2]);      // 点顶面 → 往上叠
+      else removeCube(p);                                // 点侧面 → 拿掉
+    }
+  };
+  $('tools').innerHTML = `<span class="lbl">点空地放方块 · 点顶面叠高 · 点侧面拿掉</span>
+    <button id="viewBtn">🔄 看正面</button><button id="clrBtn">清空</button>
+    <button class="primary" id="okBtn">我拼好了</button>`;
+  $('viewBtn').onclick = lookIso;                  // 转晕了就一键回到和图示一样的角度
+  $('clrBtn').onclick = () => { [...state.built.keys()].forEach(k => removeCube(k.split(',').map(Number))); };
+  $('okBtn').onclick = () => {
+    const r = matchShape([...state.built.keys()], [...state.target]);
+    if (r.ok) {
+      const praise = r.how === 'same' ? '拼得一模一样!'
+                  : r.how === 'turn' ? '是同一个图形,只是转了个方向!'
+                                     : '是同一个图形,只是翻了个面,像照镜子一样!';
+      toast('🎉 ' + praise, true); say(praise, true);
+      askCount(target.length);
+    } else if (state.built.size === target.length) {
+      toast('多了几块,再看看图示'); say('多了几块,再看看图示', true);
+    } else {
+      toast(`还差一点,再数数看(现在 ${state.built.size} 块)`);
+      say('还差一点,再数数看', true);
+    }
+  };
+}
+function addCube(x, y, z) {
+  const k = [x, y, z].join(',');
+  if (state.built.has(k) || y > 3) return;
+  const CS = 1.6;
+  const m = new THREE.Mesh(new THREE.RoundedBoxGeometry(CS * .96, CS * .96, CS * .96, 2, .06),
+    new THREE.MeshStandardMaterial({ color: 0xF2C14E, roughness: .55 }));
+  m.position.set((x - 1.5) * CS, CS / 2 + y * CS, (z - 1.5) * CS);
+  m.castShadow = m.receiveShadow = true;
+  const g = new THREE.Group(); g.add(m); g.userData.cube = [x, y, z];
+  state.group.add(g); state.built.set(k, g);
+  m.userData.cube = [x, y, z];
+}
+function removeCube(p) {
+  const k = p.join(',');
+  const g = state.built.get(k); if (!g) return;
+  state.group.remove(g); state.built.delete(k);
+}
+function drawRef(target) {
+  const c = $('refCv'), x = c.getContext('2d');
+  x.clearRect(0, 0, c.width, c.height);
+  const CS = 52;
+  // 和 3D 拼图区同一个等轴测投影:+x 往右下、+z 往左下、+y 往上 —— 就是相机 ISO_AZ/ISO_PHI 看到的样子
+  const at0 = p => [(p[0] - p[2]) * CS * .87, (p[0] + p[2]) * CS * .5 - p[1] * CS];
+  // 先量出整组方块画出来占多大,再居中(方块是从锚点往下画 2CS,所以竖向中心要补一个 CS)
+  const anc = target.map(at0);
+  const mnx = Math.min(...anc.map(a => a[0])), mxx = Math.max(...anc.map(a => a[0]));
+  const mny = Math.min(...anc.map(a => a[1])), mxy = Math.max(...anc.map(a => a[1]));
+  const ox = c.width / 2 - (mnx + mxx) / 2, oy = c.height / 2 - (mny + mxy) / 2 - CS;
+  const iso = p => { const q = at0(p); return [q[0] + ox, q[1] + oy]; };
+  const sorted = [...target].sort((a, b) => (a[0] + a[2] - a[1]) - (b[0] + b[2] - b[1]));
+  for (const p of sorted) {
+    const [x0, y0] = iso([p[0], p[1], p[2]]);
+    const top = [[x0, y0], [x0 + CS * .87, y0 + CS * .5], [x0, y0 + CS], [x0 - CS * .87, y0 + CS * .5]];
+    const left = [[x0 - CS * .87, y0 + CS * .5], [x0, y0 + CS], [x0, y0 + CS * 2], [x0 - CS * .87, y0 + CS * 1.5]];
+    const right = [[x0 + CS * .87, y0 + CS * .5], [x0, y0 + CS], [x0, y0 + CS * 2], [x0 + CS * .87, y0 + CS * 1.5]];
+    const poly = (pt, col) => { x.beginPath(); pt.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q));
+      x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = '#2E3A45'; x.lineWidth = 2; x.stroke(); };
+    poly(left, '#E0A93E'); poly(right, '#C98A2A'); poly(top, '#F2C14E');
+  }
+  $('refCount').textContent = '';
+}
+function askCount(n) {
+  const opts = [...new Set([n - 1, n, n + 1, n + 2])].filter(v => v > 0).sort((a, b) => a - b);
+  $('taskMain').textContent = '你一共用了几块正方体?';
+  say('你一共用了几块正方体?', true);
+  $('tools').innerHTML = `<span class="lbl">数一数:</span>` +
+    opts.map(v => `<button class="num" data-v="${v}">${v}</button>`).join('');
+  $('tools').onclick = e => {
+    const b = e.target.closest('.num'); if (!b) return;
+    if (+b.dataset.v === n) { toast('🎉 完全正确!', true); say('完全正确!', true); win(); }
+    else { toast('再数数看,别忘了藏在后面的'); say('再数数看,别忘了藏在后面的', true); }
+  };
+}
+
+/* ===================== 模式三:颜色排队 ===================== */
+const QCOLORS = [
+  { n:'红', c:0xE0554F }, { n:'橙', c:0xF07A2B }, { n:'黄', c:0xF2C14E },
+  { n:'绿', c:0x64B45F }, { n:'蓝', c:0x4A90D9 }, { n:'紫', c:0x9B59B6 },
+];
+const CN_NUM = ['', '一', '二', '三', '四', '五', '六'];
+const QN = CN_NUM;                                   // 序数读法:第 一 个 / 第 二 个 …
+/* 第 9 关固定用这四色。原来是从 6 色里贪心挑"色相离得最远"的 4 个,
+   但那样"把 X 摆在 A 和 B 中间"会有上百种组合 —— 而配音是**逐句预先录**的,
+   组合数必须收得住。这四色本身就是分得最开的(橙/黄、蓝/紫小朋友容易看混),
+   位置和题目照样每次重新随机,不影响"每次都不一样"。 */
+const QPALETTE = [QCOLORS[0], QCOLORS[2], QCOLORS[3], QCOLORS[4]];   // 红 黄 绿 蓝
+/* ===== 第 9 关:5 个小关,难度一层层加上去 =====
+   加难的**不只是"怎么说",还有"要干什么"** —— 每小关 4 题,一共 20 题。
+   1 第几             直接数,序号和格子一一对应
+   2 从左数/从右数     得先判断从哪边数,序号不再直接对应
+   3 左边几个右边几个   不给序号,要两头数、自己合成出位置
+   4 相邻和中间        参照物从"格子"换成"另一个正方体",得先找到它
+   5 拿走一个后        格子少一个、剩下的左移重新编号,序列变了要重数
+   术语统一:第几 · 从左数/从右数 · 左/右 · 中间 · 相邻 · 拿走/剩下
+   ※ 修过的两个坑:① 原来第 4 关问"正中间",可 4 个格子没有唯一的正中间 —— 改成
+     用真实的参照方块问"夹在 A 和 B 中间 / 挨着 A 的右边",答案唯一;
+     ② 原来第 5 关目标格恰好是第 1 个时会念出"第 个",而且画面不变 ——
+     现在真的把第 1 格移走、剩下的左移并重新编号 1~3。 */
+function queueSteps(rnd, cols) {
+  const ri = n => Math.floor(rnd() * n);
+  const steps = [];
+
+  // ① 第几
+  steps.push({ tn: '第几', hint: '数到第几个,就放第几个格子',
+    qs: cols.map(c => { const i = ri(4); return { c, at: i, refs: [],
+      t: `把${c.n}色正方体摆在【第 ${QN[i + 1]} 个】格子里` }; }) });
+
+  // ② 从左数 / 从右数
+  steps.push({ tn: '从左数从右数', hint: '先看清楚是从哪一边开始数',
+    qs: cols.map(c => { const i = ri(4);
+      return rnd() < .5
+        ? { c, at: i, refs: [], t: `把${c.n}色正方体摆在【从左数第 ${QN[i + 1]} 个】` }
+        : { c, at: i, refs: [], t: `把${c.n}色正方体摆在【从右数第 ${QN[4 - i]} 个】` }; }) });
+
+  // ③ 左边几个、右边几个
+  steps.push({ tn: '左右各几个', hint: '左边有几个格子,它就排在第几个',
+    qs: cols.map(c => { const i = ri(4); return { c, at: i, refs: [],
+      t: `${c.n}色正方体【左边有 ${i} 个】格子,右边有 ${3 - i} 个,它该摆在哪儿?` }; }) });
+
+  // ④ 相邻 / 中间 (先替小朋友把参照方块摆好)
+  steps.push({ tn: '相邻和中间', hint: '先找到参照的那个方块,再挨着它摆',
+    qs: cols.map(c => {
+      const other = cols.filter(x => x !== c), i = ri(4);
+      if (i === 1 || i === 2) {                           // 夹在两个中间
+        // 两个参照色按调色板顺序念 —— "中间"是对称的,谁先谁后不影响答案,
+        // 排好序同一道题就只有一种说法,配音不用录两遍
+        const [a, b] = [other[0], other[1]].sort((p, q) => QPALETTE.indexOf(p) - QPALETTE.indexOf(q));
+        return { c, at: i, refs: [{ c: a, at: i - 1 }, { c: b, at: i + 1 }],
+                 t: `把${c.n}色正方体摆在${a.n}色和${b.n}色的【中间】` };
+      }
+      const a = other[0], at = i === 0 ? 1 : 2;           // 挨着某色的左边/右边
+      return { c, at: i, refs: [{ c: a, at }],
+               t: `把${c.n}色正方体摆在${a.n}色的【${i === 0 ? '左边' : '右边'},紧挨着】` };
+    }) });
+
+  // ⑤ 拿走一个后(at 用格子自己的编号:剩下的重排后是 1~3)
+  steps.push({ tn: '拿走一个后', hint: '第 1 个不用了,剩下的要重新数一遍',
+    qs: cols.map(c => { const i = 1 + ri(3); return { c, at: i, refs: [], dropped: true,
+      t: `先【拿走第 1 个】格子不用了。剩下的格子里,把${c.n}色正方体摆在【第 ${QN[i]} 个】` }; }) });
+
+  return steps;
+}
+/* 第 9 关的题面是"颜色 × 位置"拼出来的,配音只能把所有可能的句子都预先录好。
+   这里把整个 universe 枚举出来 —— **生成脚本会调用它**,游戏本身不调用。
+   和 queueSteps() 里的模板是一对,改了一边必须改另一边(gen_voice.py 会做一致性校验)。 */
+function voiceDynamic() {
+  const out = new Set(), N = QPALETTE.map(c => c.n), idx = n => QPALETTE.findIndex(o => o.n === n);
+  for (const c of N) {
+    for (let i = 0; i < 4; i++) {
+      out.add(`把${c}色正方体摆在【第 ${QN[i + 1]} 个】格子里`);
+      out.add(`把${c}色正方体摆在【从左数第 ${QN[i + 1]} 个】`);
+      out.add(`把${c}色正方体摆在【从右数第 ${QN[4 - i]} 个】`);
+      out.add(`${c}色正方体【左边有 ${i} 个】格子,右边有 ${3 - i} 个,它该摆在哪儿?`);
+      out.add(`对啦,${c}色摆在第${QN[i + 1]}个`);
+      out.add(`${c}色应该摆在哪一个格子呢?再想想`);
+    }
+    for (let i = 1; i <= 3; i++) {
+      out.add(`先【拿走第 1 个】格子不用了。剩下的格子里,把${c}色正方体摆在【第 ${QN[i]} 个】`);
+      out.add(`对啦,${c}色摆在第${QN[i]}个`);
+    }
+    const other = N.filter(x => x !== c);
+    for (const a of other) for (const s of ['左边', '右边'])
+      out.add(`把${c}色正方体摆在${a}色的【${s},紧挨着】`);
+    for (const a of other) for (const b of other) {
+      if (idx(a) >= idx(b)) continue;                    // "中间"对称,按调色板顺序只留一种
+      out.add(`把${c}色正方体摆在${a}色和${b}色的【中间】`);
+    }
+  }
+  for (let k = 1; k <= 4; k++) out.add(`真棒,第 ${QN[k]} 小关通过啦`);
+  return [...out];
+}
+function startQueue(L, G) {
+  const rnd = seeded(Date.now() >>> 0);                // 每次启动都不一样
+  const pick = QPALETTE.slice();
+  pick.sort(() => rnd() - .5);                         // 只是打乱池子里的先后,颜色固定这四个
+  state.steps = queueSteps(rnd, pick);      // 5 小关 × 每关 4 题
+  state.qStep = 0;          // 当前小关(0~4)
+  state.qi = 0;             // 本小关第几题(0~3)
+  // ?i=9&qstep=4 直接跳到第 4 小关(验收每个小关用)
+  if (Q.has('qstep')) state.qStep = Math.min(4, Math.max(0, (+Q.get('qstep') || 1) - 1));
+  state.placed = new Map(); // 色名 -> 格子编号(已摆好的,含参照方块)
+  state.sel = null;
+  state.total = 4 * state.steps.length; state.found = []; tick();
+
+  const CS = 1.5;
+  // 上面一排待摆的方块
+  state.pool = new Map();
+  pick.forEach((c, i) => {
+    const m = new THREE.Mesh(new THREE.RoundedBoxGeometry(CS, CS, CS, 2, .07),
+      new THREE.MeshStandardMaterial({ color: c.c, roughness: .5 }));
+    m.castShadow = m.receiveShadow = true;
+    m.position.set((i - 1.5) * 2.4, CS / 2, -2.6);
+    const g = new THREE.Group(); g.add(m); g.position.copy(m.position); m.position.set(0, 0, 0);
+    g.userData = { color: c, home: g.position.clone(), kind:'pool' };
+    G.add(g); state.pool.set(c.n, g);
+  });
+  // 下面一排数字格子:4 个位置先都建好,第 5 小关再"拿走第 1 个、剩下的左移重编号"
+  state.slotPos = []; state.pads = []; state.labels = [];
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 2.4, z = 1.6;
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(CS * 1.25, .10, CS * 1.25),
+      new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: .9 }));
+    pad.position.set(x, -.04, z); pad.userData.slot = i; G.add(pad);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0),
+      new THREE.MeshBasicMaterial({ map: numTex(i + 1), transparent: true }));
+    label.rotation.x = -Math.PI / 2; label.position.set(x, .06, z); G.add(label);
+    state.slotPos.push(new THREE.Vector3(x, CS / 2, z));
+    state.pads.push(pad); state.labels.push(label);
+  }
+  $('tools').innerHTML = `<button id="qcBtn">换个要求</button>`;
+  $('qcBtn').onclick = () => startLevel(state.i);
+
+  state.onTap = (ray) => {
+    const hits = ray.intersectObjects(G.children, true)[0];
+    if (!hits) return;
+    let o = hits.object, root = o;
+    while (root.parent && root.parent !== G) root = root.parent;
+    const q = curQ();
+    if (o.userData.slot !== undefined) {                 // 点到数字格子
+      const pad = o.userData.slot;
+      if (!state.pads[pad].visible) return;              // 被"拿走"的那一格,点了不算
+      if (!state.sel) { toast('先点一个方块,再点格子'); say('先点一个方块,再点格子'); return; }
+      const want = state.sel.userData.color.n;
+      if (want === q.c.n && pad === q.at) {
+        putOnPad(state.sel.userData.color, pad);
+        const no = state.dropped ? pad : pad + 1;        // 拿走第 1 格后,编号就是格子自己的号
+        state.found.push(want + pad);
+        toast(`✅ 对!${want}色摆在第${CN_NUM[no]}个`, true);
+        say(`对啦,${want}色摆在第${CN_NUM[no]}个`);
+        state.sel = null; tick();
+        setTimeout(nextQuestion, 900);
+      } else {
+        toast(`💡 再想想:${want}色应该摆在哪一个格子?`);
+        say(`${want}色应该摆在哪一个格子呢?再想想`);
+      }
+      return;
+    }
+    if (root.userData && root.userData.kind === 'pool') { state.sel = root; highlight(root); }
+  };
+  $('taskMain').textContent = '按提示把方块摆到对应的格子里';
+  refreshOrder();
+}
+/* 当前这一题 */
+const curQ = () => state.steps[state.qStep].qs[state.qi];
+/* 把方块摆到第 pad 格(参照方块和答对的方块都走这里) */
+function putOnPad(color, pad) {
+  const g = state.pool.get(color.n); if (!g) return;
+  g.position.copy(state.slotPos[pad]);
+  g.userData.kind = 'slot';
+  state.placed.set(color.n, pad);
+}
+/* 清空格子:所有方块回到上面那一排 */
+function clearPads() {
+  state.pool.forEach(g => { g.position.copy(g.userData.home); g.userData.kind = 'pool'; });
+  state.placed.clear(); state.sel = null;
+  highlight(null);
+}
+/* 重排下面的格子。
+   dropped: 第 5 小关 —— 拿走第 1 个格子,剩下的左移一位并重新编号 1~3
+   hideNo : 第 4 小关 —— 那关问的是"夹在红和绿中间",参照方块会把格号盖住,
+            露出来的号缺 1 缺 3 反而让人糊涂,干脆全藏起来 */
+function setPads(dropped, hideNo) {
+  state.dropped = dropped;
+  state.pads.forEach((pad, i) => {
+    const gone = dropped && i === 0;
+    pad.visible = !gone;
+    state.labels[i].visible = !gone && !hideNo;
+    if (gone) return;
+    const no = dropped ? i : i + 1;                      // 剩下的第 i 格 → 新编号 i
+    const x = (dropped ? i - 1 : i - 1.5) * 2.4, z = 1.6;
+    pad.position.set(x, -.04, z);
+    state.labels[i].position.set(x, .06, z);
+    state.labels[i].material.map = numTex(no);
+    state.labels[i].material.needsUpdate = true;
+    state.slotPos[i].set(x, 1.5 / 2, z);
+  });
+}
+function highlight(g) {
+  state.pool.forEach(o => o.children[0].material.emissive?.setHex(0x000000));
+  if (g) g.children[0].material.emissive = new THREE.Color(0x666600);
+}
+/* 出一题:先摆参照方块,再把题目念出来 */
+function refreshOrder() {
+  const step = state.steps[state.qStep], q = curQ();
+  if (!q) return;
+  clearPads();
+  setPads(!!q.dropped, !!(q.refs && q.refs.length));
+  (q.refs || []).forEach(r => putOnPad(r.c, r.at));      // 参照方块先替小朋友摆好
+  const c = '#' + q.c.c.toString(16).padStart(6, '0');
+  $('orderTip').innerHTML =
+    `<span style="opacity:.7;font-size:16px">小关 ${state.qStep + 1}/5 · ${step.tn}</span>　` +
+    `<span class="c" style="background:${c}"></span> ` + q.t +
+    `　<span style="opacity:.6;font-size:15px">(${step.hint})</span>`;
+  say(q.t);
+}
+/* 答对之后:本小关还有题就下一题,没有就进下一小关 */
+function nextQuestion() {
+  const step = state.steps[state.qStep];
+  if (++state.qi < step.qs.length) { refreshOrder(); checkDone(); return; }
+  if (state.qStep < state.steps.length - 1) {
+    state.qStep++; state.qi = 0;
+    const msg = `小关 ${state.qStep} 通过!下一小关:${state.steps[state.qStep].tn}`;
+    toast(msg, true); say(`真棒,第 ${QN[state.qStep]} 小关通过啦`);
+    setTimeout(refreshOrder, 1200);
+    return;
+  }
+  $('orderTip').innerHTML = '🎉 五个小关全部通过!';
+  clearPads(); tick(); checkDone();
+}
+function numTex(n) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#2F6FB0'; x.font = 'bold 96px "Microsoft YaHei",sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 64, 68);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+
+/* ===================== 完成 ===================== */
+function checkDone() {
+  if (state.total && state.found.length >= state.total) setTimeout(win, 520);
+}
+function win() {
+  state.locked = true;
+  progress[state.i] = 1; localStorage.setItem(PROG, JSON.stringify(progress));
+  const last = state.i === FLAT.length - 1;
+  $('doneTitle').textContent = last ? '🏆 全部通关!' : '🎉 过关啦!';
+  $('doneSub').textContent = last ? '你已经会认立体图形、会照着拼、还会按顺序排队了!'
+                                  : FLAT[state.i].tip;
+  $('nextLv').textContent = last ? '☰ 回到选关' : '下一关 →';
+  say(last ? '太厉害了,全部通关!' : '过关啦', true);
+  $('doneOvl').classList.add('show');
+}
+$('nextLv').onclick = () => {
+  const last = state.i === FLAT.length - 1;
+  $('doneOvl').classList.remove('show');
+  if (last) renderMenu(); else startLevel(state.i + 1);
+};
+
+/* ===================== 点击 → 交给各模式 ===================== */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function tap(e) {
+  if (state.locked || !READY || !state.onTap) return;
+  const r = cv.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  state.onTap(ray);
+}
+
+/* ===================== 循环 / 自适应 ===================== */
+function fit() {
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+(function loop() {
+  requestAnimationFrame(loop);
+  const t = performance.now() / 1000;
+  if (state.group) state.group.children.forEach((o, i) => {
+    if (o.userData.fly) {                                // 找到的物件飞走
+      o.position.y += .13; o.scale.multiplyScalar(.9);
+      if (o.scale.x < .05) o.visible = false;
+    } else if (o.userData.name && !o.userData.base) {
+      o.userData.base = o.position.y;
+    } else if (o.userData.name) {
+      o.position.y = o.userData.base + Math.sin(t * 1.2 + i * .6) * .07;
+    }
+    if (o.userData.shake) { o.position.x += Math.sin(t * 45) * .05; if (--o.userData.shake <= 0) o.userData.shake = 0; }
+  });
+  controls.update();
+  renderer.render(scene, camera);
+})();
+
+/* ===================== 启动 ===================== */
+// 出错就在左下角红条里显示 —— 截图验收时一眼能看出有没有报错(没报错时是空的,看不见)
+addEventListener('error', e => { $('hint0').textContent = '⚠ ' + (e.message || e); });
+fit(); camReset(20, .95);
+const tip = $('loadTip');
+loadModels().then(() => {
+  READY = true;
+  renderer.render(scene, camera); renderer.render(scene, camera);
+  tip.style.display = 'none';
+  // 深链要和"加载完成"同步,否则 renderMenu 会把刚进的关卡重新盖住
+  if (Q.has('i')) startLevel(Math.max(0, Math.min(FLAT.length - 1, (+Q.get('i') || 1) - 1)));
+  else renderMenu();
+}).catch(e => {
+  tip.style.background = 'rgba(180,40,40,.92)';
+  tip.innerHTML = '⚠ 模型加载失败<br>' + String(e && e.message || e) +
+    '<br><span style="font-size:13px">请按 Ctrl+F5 强制刷新</span>';
+});
+</script>
+</body>
+</html>

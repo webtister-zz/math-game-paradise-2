@@ -108,6 +108,21 @@ body{font-family:'Microsoft YaHei',sans-serif;background:linear-gradient(180deg,
 .sp-close{padding:9px 30px;border-radius:20px;border:none;background:linear-gradient(135deg,#FF6B6B,#ee5a5a);color:#fff;font-size:0.95em;font-weight:bold;cursor:pointer;font-family:inherit}
 .rs{padding:4px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:rgba(255,255,255,0.5);font-size:0.75em;cursor:pointer;font-family:inherit}
 .rs:hover{border-color:#ff5252;color:#ff5252}
+.btn3d{display:inline-block;margin:16px 4px 0;padding:14px 32px;border-radius:30px;border:2px solid rgba(255,215,0,0.55);background:linear-gradient(135deg,#FF6B6B,#6C5CE7);color:#fff;font-size:1.15em;font-weight:bold;cursor:pointer;font-family:inherit;box-shadow:0 8px 28px rgba(108,92,231,0.35);transition:all 0.3s;letter-spacing:1px}
+.btn3d:hover{transform:translateY(-3px);box-shadow:0 12px 36px rgba(255,107,107,0.5)}
+.g3d-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 12px;flex-wrap:wrap}
+.g3d-title{font-size:1.35em;font-weight:bold;color:#FFD700}
+.btn-back{padding:9px 22px;border-radius:20px;border:2px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.06);color:#fff;font-size:0.9em;font-weight:bold;cursor:pointer;font-family:inherit;transition:all 0.25s}
+.btn-back:hover{border-color:#fff;transform:translateY(-2px)}
+.g3d{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:20px}
+.c3d{background:rgba(255,255,255,0.07);border-radius:18px;padding:18px 16px;box-shadow:0 6px 20px rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.1);cursor:pointer;transition:all 0.3s;text-align:left;backdrop-filter:blur(4px)}
+.c3d:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,0.4);border-color:rgba(255,215,0,0.4)}
+.c3d .i3{font-size:2.1em;display:block;margin-bottom:8px}
+.c3d .n3{font-size:1.12em;font-weight:bold;color:#fff;margin-bottom:4px}
+.c3d .d3{font-size:0.82em;color:rgba(255,255,255,0.55);line-height:1.4}
+.c3d .p3{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:12px;background:rgba(255,107,107,0.2);color:#FFB3B3;font-size:0.75em;border:1px solid rgba(255,107,107,0.4)}
+.obtn{width:36px;height:36px;border-radius:50%;border:none;background:#4a90d9;color:#fff;font-size:1.1em;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.obtn:hover{background:#357abd}
 @media(max-width:600px){.hero h1{font-size:1.5em}.tab{padding:10px 18px;font-size:0.95em}.semtab{padding:8px 18px;font-size:0.88em}.grid{grid-template-columns:1fr}.card{padding:12px}.mp-banner{flex-direction:column;text-align:center;gap:12px}.mp-info{text-align:center}.mp-qr{width:110px;height:110px}}
 </style>
 </head>
@@ -120,6 +135,7 @@ body{font-family:'Microsoft YaHei',sans-serif;background:linear-gradient(180deg,
 <span class="icon">⚔️</span>
 <h1>数学游戏乐园新</h1>
 <p>苏教版 · 一二三年级 · 双人对战 · 谁是数学王者？</p>
+<button class="btn3d" onclick="show3d()">🎮 3D游戏试玩</button>
 <div class="visitor" style="margin-top:8px;font-size:0.82em;color:rgba(255,255,255,0.6)">
 <span id="busuanzi_container_site_pv" style="display:none">👀 总访问 <span id="busuanzi_value_site_pv"></span> 次</span>
 <span id="busuanzi_container_site_uv" style="display:none"> · 🧑 访客 <span id="busuanzi_value_site_uv"></span> 人</span>
@@ -140,7 +156,7 @@ body{font-family:'Microsoft YaHei',sans-serif;background:linear-gradient(180deg,
 </div>
 <div class="modal" id="gm">
 <div class="mw">
-<div class="mh"><span class="mt" id="mt">加载中...</span><button class="cb" onclick="cg()">✕</button></div>
+<div class="mh"><span class="mt" id="mt">加载中...</span><span style="display:flex;gap:8px"><button class="obtn" onclick="ofull()" title="在新窗口打开">⛶</button><button class="cb" onclick="cg()">✕</button></span></div>
 <iframe id="gf" src="" allow="accelerometer;autoplay;clipboard-write;gyroscope"></iframe>
 </div>
 </div>
@@ -265,6 +281,43 @@ function closeSponsor(){document.getElementById('spm').classList.remove('open');
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){cg();closeSponsor();}});
 document.getElementById('gm').addEventListener('click',function(e){if(e.target===this)cg();});
 document.getElementById('spm').addEventListener('click',function(e){if(e.target===this)closeSponsor();});
+var DATA3D=[
+ {name:"交互式",icon:"🎓",p:"3D游戏/交互式/观察物体·互动课堂.html",d:"观察物体 · 互动课堂"},
+ {name:"平面图形拼搭",icon:"🧩",p:"3D游戏/平面图形拼搭/游戏/index.html",d:"双人 PK · 拼图揭晓真迹"},
+ {name:"排排队",icon:"🚸",p:"3D游戏/排排队/游戏/index.html",d:"几和第几 · 3D 校门口路队"},
+ {name:"海底探秘找数",icon:"🐠",p:"3D游戏/海底探秘找数/游戏/index.html",d:"海底探险 · 找数字"},
+ {name:"涂色卡片",icon:"🎨",p:"3D游戏/涂色卡片/游戏/index.html",d:"山水涂色 · 一年级数学"},
+ {name:"涂色游戏精致版",icon:"🖌️",p:"3D游戏/涂色游戏精致版/游戏/index.html",d:"国画涂色 · 一年级数学"},
+ {name:"看见每一面",icon:"🏰",p:"3D游戏/看见每一面/web/index.html",d:"奇奇 · 观察城堡"},
+ {name:"看见每一面·重制",icon:"👀",p:"3D游戏/看见每一面·重制/index.html",d:"观察物体 · 看见每一面"},
+ {name:"立体图形",icon:"🔷",p:"3D游戏/立体图形/游戏/index.html",d:"寻找生活中的立体图形"},
+ {name:"立体图形精致版",icon:"🏯",p:"3D游戏/立体图形精致版/游戏/home.html",d:"立体图形城堡 · 点塔进关"},
+ {name:"观察物体",icon:"📦",p:"3D游戏/观察物体/正方体视角演示.html",d:"正方体堆叠 · 多角度视角"}
+];
+function show3d(){
+  document.getElementById('gtabs').style.display='none';
+  document.getElementById('stabs').style.display='none';
+  document.querySelector('.sb').style.display='none';
+  var h='<div class="g3d-head"><div class="g3d-title">🎮 3D 游戏试玩</div><button class="btn-back" onclick="back3d()">← 返回数学游戏</button></div>';
+  h+='<div class="g3d">';
+  DATA3D.forEach(function(g){
+    h+='<div class="c3d" onclick="og3d(\''+eh(g.p)+'\',\''+eh(g.name)+'\')"><span class="i3">'+g.icon+'</span><div class="n3">'+g.name+'</div><div class="d3">'+g.d+'</div><span class="p3">▶ 开始试玩</span></div>';
+  });
+  h+='</div>';
+  document.getElementById('ca').innerHTML=h;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function back3d(){
+  document.getElementById('gtabs').style.display='';
+  document.getElementById('stabs').style.display='';
+  document.querySelector('.sb').style.display='';
+  ru();
+}
+function og3d(f,t){
+  var m=document.getElementById('gm');document.getElementById('mt').textContent=t;
+  document.getElementById('gf').src=f;m.classList.add('open');document.body.style.overflow='hidden';
+}
+function ofull(){var s=document.getElementById('gf').src;if(s)window.open(s,'_blank');}
 init();
 </script>
 <script>

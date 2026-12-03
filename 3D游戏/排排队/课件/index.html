@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>排排队 · 互动课件</title>
+<!--
+  课堂投影用的分步演示器（不是自由玩的游戏）：
+  封面 → 学习目标 → 每关[引入页 + 3 题] → 小结，用「继续 →」单向推进。
+  题干、讲解、3D 场景全部来自 ../data.js + ../queue.js，与游戏页零副本。
+
+  键盘：← → 翻页 · Esc 回封面 · F 全屏
+  深链：?i=N 跳到第 N 步（验收用）
+-->
+<style>
+  :root{
+    --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --r-md:14px; --r-lg:22px; --r-pill:999px;
+    --sky-2:#2F6FB0; --accent:#F07A2B; --ok:#3FA463; --no:#E0554F; --ink:#20303d;
+    --e1:0 2px 6px rgba(40,30,18,.16); --e2:0 6px 18px rgba(40,30,18,.26);
+    --t-mid:.24s cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei",system-ui,sans-serif;
+    user-select:none;color:var(--ink)}
+  body{display:flex;flex-direction:column;background:#eef4fa}
+
+  header{display:flex;align-items:center;gap:var(--s4);padding:12px var(--s5);
+    background:var(--sky-2);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:3}
+  header h1{margin:0;font-size:21px;letter-spacing:3px}
+  header .tag{font-size:14px;background:rgba(255,255,255,.2);padding:4px 14px;border-radius:var(--r-pill)}
+  header .bar{flex:1;height:8px;background:rgba(255,255,255,.25);border-radius:5px;overflow:hidden}
+  header .bar i{display:block;height:100%;width:0;background:#ffd56a;transition:width .3s}
+  header .pager{font-size:15px;opacity:.92}
+
+  main{flex:1;display:flex;min-height:0}
+  #stage{flex:1.4;position:relative;background:#BBD6EC url("../场景/校门口_门在右.png") center top / cover no-repeat}
+  /* canvas 是替换元素，必须显式 width/height 100% */
+  #cv{display:block;width:100%;height:100%;touch-action:none}
+
+  #panel{flex:1;min-width:330px;padding:var(--s5) var(--s6);display:flex;flex-direction:column;
+    background:#fff;box-shadow:-2px 0 12px rgba(0,0,0,.07);overflow-y:auto}
+  .kind{font-size:14px;color:var(--sky-2);background:#e5f0fa;align-self:flex-start;
+    padding:4px 14px;border-radius:var(--r-pill)}
+  #q{margin:var(--s4) 0 var(--s2);font-size:26px;line-height:1.5;font-weight:bold}
+  #sub{font-size:15px;color:#7a8b9c;margin:0 0 var(--s4)}
+  #opts{display:flex;gap:var(--s3);flex-wrap:wrap}
+  #opts button{font-family:inherit;font-size:22px;font-weight:bold;padding:12px 26px;border-radius:var(--r-pill);
+    border:2px solid #d3e2ef;background:#f7fbff;color:var(--sky-2);cursor:pointer;min-width:74px}
+  #opts button:hover{border-color:var(--sky-2)}
+  #opts button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+  #opts button.no{background:var(--no);border-color:var(--no);color:#fff}
+  #res{display:none;margin-top:var(--s4);padding:var(--s4) var(--s5);border-radius:var(--r-md);
+    background:#fff8e0;border-left:5px solid #ffd56a;font-size:17px;line-height:1.65}
+  #res.show{display:block}
+  #know{margin-top:auto;padding-top:var(--s4);border-top:1px dashed #d3e2ef;
+    font-size:14px;line-height:1.7;color:#7a8b9c}
+  #go{display:none;margin-top:var(--s4);align-self:flex-end;font-family:inherit;
+    background:var(--ok);color:#fff;border:none;padding:13px 40px;border-radius:var(--r-pill);
+    font-size:18px;cursor:pointer}
+  #go.show{display:block}
+
+  #cover,#end{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:var(--s4);text-align:center;
+    background:#BBD6EC url("../场景/校门口_门在右.png") center top / cover no-repeat}
+  #cover h2,#end h2{margin:0;font-family:"KaiTi","楷体",serif;font-size:64px;letter-spacing:12px;
+    color:#fff;text-shadow:0 4px 18px rgba(20,50,80,.5)}
+  #cover p,#end p{margin:0;font-size:20px;color:#fff;text-shadow:0 2px 10px rgba(20,50,80,.5)}
+  #cover button,#end button{font-family:inherit;font-size:22px;padding:16px 54px;border-radius:var(--r-pill);
+    border:none;background:#fff;color:var(--sky-2);cursor:pointer;box-shadow:var(--e2);margin-top:var(--s3)}
+  .hidden{display:none!important}
+  #hint0{position:fixed;left:4px;bottom:4px;font-size:11px;color:#900;z-index:99;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>排排队 · 几和第几</h1>
+  <span class="tag" id="lvTag">校门口放学路队</span>
+  <div class="bar"><i id="bar"></i></div>
+  <button id="musicBtn" style="font-family:inherit;font-size:14px;padding:6px 16px;border-radius:999px;border:none;background:rgba(255,255,255,.22);color:#fff;cursor:pointer">🔊</button>
+  <span class="pager" id="pager"></span>
+</header>
+
+<main>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="panel">
+    <span class="kind" id="kind"></span>
+    <p id="q"></p>
+    <p id="sub"></p>
+    <div id="opts"></div>
+    <div id="res"></div>
+    <div id="know"></div>
+    <button id="go">继续 →</button>
+  </div>
+</main>
+
+<div id="cover">
+  <h2>排排队</h2>
+  <p id="coverSub"></p>
+  <button id="start">开始上课 🚸</button>
+  <p style="font-size:15px;opacity:.85">← → 翻页 · Esc 回封面 · F 全屏</p>
+</div>
+<div id="end" class="hidden">
+  <h2>🏆 上完啦</h2>
+  <p>队伍的次序看方向 —— 换个方向数，第几就变了。</p>
+  <button id="again">再上一遍</button>
+</div>
+<div id="hint0"></div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script src="../模型/scene.glb.js"></script>
+<script src="../模型/scene.js"></script>
+<script src="../data.js"></script>
+<script src="../queue.js"></script>
+<script>
+addEventListener('error', e => { document.getElementById('hint0').textContent = '⚠ ' + (e.message || e); });
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+
+/* ---------- 3D ---------- */
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearAlpha(0);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 400);
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x9a8f76, .9));
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
+sun.position.set(12, 20, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
+scene.add(sun);
+const controls = new THREE.OrbitControls(camera, cv);
+controls.enableDamping = true; controls.enablePan = false; controls.enableRotate = false;
+
+const b64ToBuf = b => { const s = atob(b), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+let READY = false, PICKBOX = [];
+
+new THREE.GLTFLoader().parse(b64ToBuf(SCENE_GLB_B64), '', g => {
+  g.scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  scene.add(g.scene);
+  // 插画里已经有校门围墙，3D 的门墙树必须整批藏掉，否则同框出现两道门。
+  // 装饰件在 Blender 里打了 BGD_ 前缀，地面没打（它要留着接影子）。
+  g.scene.traverse(n => { if (n.name && n.name.indexOf('BGD_') === 0) n.visible = false; });
+  QQ.init(g.scene, SCENE_MARKS);
+  READY = true;
+  // 只有带 ?i=N 深链时才直接跳步；否则**停在封面**等老师点「开始上课」。
+  // 原来无条件 show(0)，一载入就把封面藏了，"开始上课"这个按钮永远没机会被点到。
+  if (Q.has('i')) show(+Q.get('i'));
+});
+// fov 是垂直视角，取水平要乘宽高比 —— 不乘的话相机被推远，投影时后排看不清
+const halfW = () => Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+function camFor(pose, n) {
+  const gap = pose === 'col' ? 1.15 : 1.35;
+  const span = (n - 1) * gap + 2.2;
+  const r = Math.max(5.5, span / (2 * halfW()) * 1.08);
+  if (pose === 'col') { controls.target.set(0, 1.15, 2.4 - (n - 1) * gap / 2);
+    camera.position.set(-r, 1.75, controls.target.z - r * .12); }   // -x 侧：校门在画面右
+  else { controls.target.set(0, 1.15, 0); camera.position.set(0, 1.75, -r); }
+  controls.update();
+}
+function syncPick() {
+  PICKBOX.forEach(h => scene.remove(h)); PICKBOX = [];
+  QQ.state.kids.forEach(k => {
+    const bb = new THREE.Box3().setFromObject(k.g);
+    const sz = bb.getSize(new THREE.Vector3());
+    const h = new THREE.Mesh(new THREE.BoxGeometry(Math.max(sz.x, 1.0), Math.max(sz.y, 1.6), Math.max(sz.z, 1.0)),
+      new THREE.MeshBasicMaterial({ visible: false }));
+    h.position.copy(bb.getCenter(new THREE.Vector3()));
+    h.userData.i = k.i; scene.add(h); PICKBOX.push(h);
+  });
+}
+
+/* ---------- 步骤机 ---------- */
+const STEPS = [{ t: 'goal' }];
+GAME.levels.forEach((L, i) => {
+  STEPS.push({ t: 'intro', i });
+  for (let r = 0; r < 3; r++) STEPS.push({ t: 'quiz', i, r });
+});
+STEPS.push({ t: 'end' });
+let si = Q.has('i') ? +Q.get('i') : 0;
+let cur = null;                       // 当前题
+
+function show(i) {
+  si = Math.max(0, Math.min(STEPS.length - 1, i));
+  const st = STEPS[si];
+  $('cover').classList.add('hidden');
+  $('end').classList.toggle('hidden', st.t !== 'end');
+  $('bar').style.width = (si / (STEPS.length - 1) * 100) + '%';
+  $('pager').textContent = st.t === 'end' ? '' : `${si + 1} / ${STEPS.length}`;
+  $('res').classList.remove('show'); $('go').classList.remove('show'); $('opts').innerHTML = '';
+
+  if (st.t === 'end') { $('kind').textContent = ''; $('q').textContent = ''; $('sub').textContent = '';
+    $('know').textContent = ''; QQ.state.kids.forEach(k => k.g.visible = false); return; }
+
+  // 「学习目标」这一步**没有关卡索引**，必须在取 GAME.levels[st.i] 之前先分支掉。
+  // 写在后面的话 GAME.levels[undefined] 是 undefined，读 .id 当场抛，
+  // 封面已经被推进去了 —— 症状就是"课件打不开、一片空白"。
+  if (st.t === 'goal') {
+    QQ.setup(8, 'col', QQ.mulberry(99)); camFor('col', 8); syncPick();
+    $('lvTag').textContent = '校门口放学路队';
+    $('kind').textContent = '学习目标';
+    $('q').textContent = '几和第几，到底有什么不一样？';
+    $('sub').textContent = '跟着校门口的路队，看一看、数一数。';
+    $('know').innerHTML = '💡 「一共几个」问总数，「第几个」问位置，同一个队伍两个问法。';
+    $('go').classList.add('show');
+    return;
+  }
+
+  const L = GAME.levels[st.i];
+  $('lvTag').textContent = `第 ${L.id} 关`;
+  $('know').innerHTML = `💡 ${L.explain}`;
+
+  if (st.t === 'intro') {
+    $('kind').textContent = '学一学';
+    $('q').textContent = L.tip.replace(/^[^：]*：/, '');
+    $('sub').textContent = L.explain;
+    QQ.setup(GAME.queueN[L.id], L.dir === 'left' || L.dir === 'right' ? 'row' : 'col', QQ.mulberry(st.i * 7 + 1));
+    camFor(L.dir === 'left' || L.dir === 'right' ? 'row' : 'col', GAME.queueN[L.id]);
+    syncPick();
+    $('go').classList.add('show');
+    return;
+  }
+
+  // ---- 题目 ----
+  cur = QQ.roundOf(st.i, st.r, 4242);
+  QQ.setup(cur.n, cur.pose, QQ.mulberry(4242 + L.id * 100 + st.r));
+  if (cur.names) QQ.labels(true);
+  if (cur.pickIdx !== undefined) { const w = QQ.state.kids[cur.pickIdx].name;
+    cur.tip = cur.tip.replace('TA', w); cur.say = cur.say.replace(/TA/g, w); }
+  camFor(cur.pose, cur.n);
+
+  $('kind').textContent = '练一练';
+  $('q').textContent = cur.tip;
+  $('sub').textContent = cur.ans.kind === 'point' ? '在左边点一下那个小朋友' : '选一个数';
+
+  const fin = () => {
+    $('opts').innerHTML = cur.ans.kind === 'num'
+      ? [...new Set([cur.ans.v, cur.ans.v - 1, cur.ans.v + 1])].filter(v => v >= 1).sort((a, b) => a - b)
+          .map(v => `<button data-v="${v}">${v} 个</button>`).join('') : '';
+    syncPick();
+  };
+  if (cur.leaveAt !== undefined) { QQ.leave(cur.leaveAt, fin); }
+  else if (cur.insertAt !== undefined) { QQ.insert(cur.insertAt, fin); }
+  else fin();
+}
+
+/* ---------- 判题 ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+cv.addEventListener('pointerup', e => {
+  if (!READY || !cur || cur.done || cur.ans.kind !== 'point') return;
+  const r = cv.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(PICKBOX)[0];
+  if (hit) judge(hit.object.userData.i === cur.ans.i);
+});
+$('opts').onclick = e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b || !cur || cur.done || cur.ans.kind !== 'num') return;
+  const ok = +b.dataset.v === cur.ans.v;
+  b.classList.add(ok ? 'ok' : 'no');
+  judge(ok);
+};
+function judge(ok) {
+  if (ok && cur.then && !cur.part) {           // 「几和第几」两问式
+    cur.part = 1;
+    $('res').innerHTML = '✅ 对啦！<br>接着看第二个问题 👉';
+    $('res').classList.add('show');
+    setTimeout(() => {
+      cur.tip = cur.then.tip; cur.ans = cur.then.ans;
+      $('q').textContent = cur.tip;
+      $('sub').textContent = '在左边点一下那个小朋友';
+      $('opts').innerHTML = ''; $('res').classList.remove('show');
+    }, 1200);
+    return;
+  }
+  cur.done = true;
+  $('res').innerHTML = (ok ? '✅ 答对啦！<br>' : '💡 再看看——<br>') + GAME.levels[STEPS[si].i].explain;
+  $('res').classList.add('show');
+  $('go').classList.add('show');
+  $('opts').innerHTML = '';
+}
+
+/* ---------- 交互 ---------- */
+$('go').onclick = () => show(si + 1);
+$('start').onclick = $('again').onclick = () => show(0);
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') show(si + 1);
+  else if (e.key === 'ArrowLeft') show(si - 1);
+  else if (e.key === 'Escape') { $('cover').classList.remove('hidden'); }
+  else if (e.key === 'f' || e.key === 'F')
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+$('coverSub').textContent = GAME.subtitle + ' —— 跟着队伍学「第几」';
+
+function fit() {
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', () => { fit(); if (cur) camFor(cur.pose, cur.n); });
+fit();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+/* ===================== 配乐 =====================
+   浏览器要求先有用户手势才允许出声，所以第一次点击页面的任意位置才启动。
+   断点续听：静音状态存 localStorage，重开还是静音。 */
+const bgm = new Audio('../音乐/bgm_课件.mp3');
+bgm.loop = true; bgm.preload = 'auto'; bgm.volume = 0;
+const BGM_VOL = 0.20;
+let musicOn = localStorage.getItem('pp_music') !== '0', fadeTimer = null;
+function fadeTo(target) {
+  clearInterval(fadeTimer);
+  fadeTimer = setInterval(() => {
+    const d = target - bgm.volume;
+    if (Math.abs(d) < .02) { bgm.volume = Math.max(0, Math.min(1, target));
+      clearInterval(fadeTimer); if (target === 0) bgm.pause(); return; }
+    bgm.volume = Math.max(0, Math.min(1, bgm.volume + d * .18));
+  }, 60);
+}
+function startBgm() {                    // 每次点击都试一次：第一次点击前浏览器不让出声
+  if (!musicOn || !bgm.paused) return;
+  const pr = bgm.play();
+  if (pr && pr.catch) pr.catch(() => {});
+  fadeTo(BGM_VOL);
+}
+function toggleMusic() {
+  musicOn = !musicOn;
+  localStorage.setItem('pp_music', musicOn ? '1' : '0');
+  const b = document.getElementById('musicBtn');
+  if (b) b.textContent = musicOn ? '🔊 音乐' : '🔇 静音';
+  if (musicOn) startBgm(); else fadeTo(0);
+}
+addEventListener('pointerdown', startBgm);
+(function initMusicBtn() {
+  const b = document.getElementById('musicBtn');
+  if (b) { b.textContent = musicOn ? '🔊 音乐' : '🔇 静音'; b.onclick = e => { e.stopPropagation(); toggleMusic(); }; }
+  if (musicOn) startBgm();               // 有些浏览器允许无声自动播放，先试一把
+})();
+</script>
+</body>
+</html>

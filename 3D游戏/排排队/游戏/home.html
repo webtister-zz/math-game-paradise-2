@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>排排队 · 几和第几</title>
+<!--
+  3D 导引主页 —— 菜单本身就是一队人：校门口鱼贯而出的 12 个小朋友，
+  点第几个就进第几关。菜单自身就在教「第几」。
+
+  开发用深链：
+    ?skip=1          跳过出场动效 + 关掉自动旋转（截图必须加，否则镜头在转）
+    ?skip=1&hits=1   把隐形点击盒画成粉色线框（验收点击区对齐）
+-->
+<style>
+  :root{
+    --sky-2:#2F6FB0; --accent:#F07A2B; --ink:#20303d;
+    --s3:12px; --s4:16px;
+    --r-pill:999px;
+    --e2:0 6px 18px rgba(40,30,18,.26);
+    --t-mid:.24s cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none}
+  /* ComfyUI 出的校园天空插画：上半云、下半特意留白，正好给 3D 场景站 */
+  /* ComfyUI 出的校园插画当远景。已镜像成"门在右"，和 3D 小人朝右走向校门一致 */
+  body{background:#BBD6EC url("../场景/校门口_门在右.png") center top / cover no-repeat}
+  /* canvas 是替换元素：光写 position:fixed;inset:0 撑不开它，永远停在默认 300×150。
+     必须显式给 width/height 100% —— 这个坑在立体图形那边害得城堡"小得看不见"。 */
+  #cv{position:fixed;top:0;left:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;z-index:2}
+  #clouds{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.85;
+    background:radial-gradient(420px 120px at 18% 16%,#fff 0%,rgba(255,255,255,0) 70%),
+               radial-gradient(360px 100px at 72% 9%,#fff 0%,rgba(255,255,255,0) 70%),
+               radial-gradient(300px 90px at 46% 26%,#fff 0%,rgba(255,255,255,0) 70%)}
+  header{position:fixed;top:var(--s4);left:50%;transform:translateX(-50%);z-index:5;text-align:center;pointer-events:none}
+  header h1{margin:0;font-family:"KaiTi","楷体",serif;font-size:42px;letter-spacing:8px;color:#fff;
+    text-shadow:0 3px 12px rgba(20,50,80,.45)}
+  header .sub{margin-top:6px;font-size:17px;color:#fff;opacity:.95;text-shadow:0 2px 8px rgba(20,50,80,.45)}
+  #tip{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:5;
+    background:rgba(255,255,255,.96);border-radius:var(--r-pill);padding:14px 30px;
+    font-size:20px;font-weight:bold;color:var(--sky-2);box-shadow:var(--e2);white-space:nowrap;
+    pointer-events:none;transition:opacity var(--t-mid)}
+  #tip .go{color:var(--accent)}
+  #load{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#8CB6DF,#BBD6EC);color:#fff;font-size:22px;letter-spacing:3px;
+    transition:opacity .5s}
+  /* 只写 opacity:0 不够 —— 截图会拍到半透明的灰罩子。必须连 visibility 一起收掉 */
+  #load.gone{opacity:0;visibility:hidden}
+  #hint0{position:fixed;left:4px;bottom:4px;font-size:11px;color:#900;z-index:99;background:#fff}
+</style>
+</head>
+<body>
+<div id="clouds"></div>
+<canvas id="cv"></canvas>
+<header>
+  <h1>排排队</h1>
+  <div class="sub">点第几个小朋友，就进第几关</div>
+</header>
+<div id="tip">从校门口数起，点一个小朋友进去 👆</div>
+<div id="load">🚸 正在搭校门口…</div>
+<div id="hint0"></div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script src="../模型/scene.glb.js"></script>
+<script src="../模型/scene.js"></script>
+<script src="../data.js"></script>
+<script>
+// 出错就在左下角红条显示。**必须放在脚本最前面** —— 中途抛错的话，
+// 写在后面的监听根本注册不上，页面白屏还查不出原因。
+addEventListener('error', e => { document.getElementById('hint0').textContent = '⚠ ' + (e.message || e); });
+
+const Q = new URLSearchParams(location.search);
+const SKIP = Q.has('skip');                      // 截图必须加：定住镜头、跳过出场动效
+const SHOW_HITS = Q.has('hits');                 // 把点击盒画出来，验收对齐用
+const cv = document.getElementById('cv');
+
+/* ---------- 渲染器 / 场景 / 相机 ---------- */
+// alpha:true + setClearAlpha(0) —— 不透明画布会把 CSS 的天空渐变整个盖成黑底（第一版就是这样）
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearAlpha(0);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// 不用 ACESFilmic：它会把平涂色压灰，儿童插画要的是鲜亮（和 Blender 那边用 Standard 同理）
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 400);
+
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x9a8f76, .85));   // 缺了环境光，3D 物会"飘"
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
+sun.position.set(14, 22, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22 });
+scene.add(sun);
+
+const controls = new THREE.OrbitControls(camera, cv);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.enablePan = false;
+controls.minDistance = 9; controls.maxDistance = 34;
+controls.minPolarAngle = .35; controls.maxPolarAngle = Math.PI * .47;   // 别钻到地板下
+// 目标与相机都在 **-x 侧**。站 +x 侧的话屏幕上的"右"对应世界坐标的 -z，
+// 而校门在 +z 那头 —— 结果校门跑到画面左边、小朋友面朝左，"从前面数"变成从左数，
+// 跟书包（背后）的位置对不上。站 -x 侧：校门在右、小朋友面朝右走向校门、书包在左。
+controls.target.set(-0.6, 1.05, -2.8);
+const CAM = new THREE.Vector3(-15.46, 6.55, -5.05);
+camera.position.copy(CAM);
+controls.autoRotate = !SKIP; controls.autoRotateSpeed = .32;
+controls.update();
+
+/* ---------- 加载模型 ---------- */
+const b64ToBuf = b => { const s = atob(b), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+const NODES = {}, HITS = [], MARK_ORDER = [];
+let READY = false;
+
+new THREE.GLTFLoader().parse(b64ToBuf(SCENE_GLB_B64), '', g => {
+  const root = g.scene;
+  root.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  // 插画里已有校门围墙，3D 的门墙树要整批藏掉，否则同框两道门。
+  // 装饰件在 Blender 里打了 BGD_ 前缀；地面没打，留着接影子。
+  root.traverse(n => { if (n.name && n.name.indexOf('BGD_') === 0) n.visible = false; });
+  scene.add(root);
+
+  SCENE_MARKS.forEach(m => {
+    const node = root.getObjectByName(m.node);
+    if (!node) return;
+    NODES[m.node] = node; MARK_ORDER.push(m);
+    // 隐形点击盒：位置直接取模型自己的 Box3 中心，不用 scene.js 里的坐标 ——
+    // 手写坐标一旦和导出的 glTF 轴向对不上，点击盒就会飘到别处（立体图形那边踩过）。
+    const bb = new THREE.Box3().setFromObject(node);
+    const sz = bb.getSize(new THREE.Vector3());
+    const h = new THREE.Mesh(
+      // 点击盒比小人明显大一圈：小朋友点不准，盒子贴合身体的话稍偏一点就落空
+      new THREE.BoxGeometry(Math.max(sz.x, 1.7), Math.max(sz.y, 2.1), Math.max(sz.z, 1.7)),
+      SHOW_HITS ? new THREE.MeshBasicMaterial({ color: 0xFF3366, wireframe: true })
+                : new THREE.MeshBasicMaterial({ visible: false }));
+    h.position.copy(bb.getCenter(new THREE.Vector3()));
+    h.userData = { node: m.node, i: m.i };
+    scene.add(h); HITS.push(h);
+  });
+
+  READY = true;
+  document.getElementById('load').classList.add('gone');
+  if (!SKIP) enter(); else { controls.autoRotate = false; }
+});
+
+/* ---------- 出场动效：一个个从校门口走出来 ---------- */
+function enter() {
+  const marks = MARK_ORDER.map(m => NODES[m.node]).filter(Boolean);
+  const STEP = 110, GROW = 620;                  // 每人比前一个晚 110ms，单个长 620ms
+  marks.forEach(o => { o.userData._sc = 0; o.scale.setScalar(.001); });
+  const t0 = performance.now();
+  (function step() {
+    let done = true;
+    marks.forEach((o, i) => {
+      const p = (performance.now() - t0 - i * STEP) / GROW;
+      if (p <= 0) { done = false; return; }
+      if (p >= 1) { o.scale.setScalar(1); return; }
+      done = false;
+      // ease-out-back：稍微过冲一点，像"蹦"出来，比线性放大有趣
+      const c1 = 1.7, c3 = c1 + 1, e = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+      o.scale.setScalar(Math.max(.001, e));
+    });
+    if (!done) return requestAnimationFrame(step);
+    // 全部就位后，依次亮一下
+    marks.forEach((o, i) => setTimeout(() => glow(o), i * STEP));
+  })();
+}
+
+function glow(o) {
+  o.traverse(n => {
+    if (!n.isMesh || !n.material) return;
+    n.material = n.material.clone();      // 必须 clone：共享材质不 clone 会整批一起亮
+    n.material.emissive = new THREE.Color(0xffe9a8);
+    const s = performance.now();
+    (function f() {
+      const q = Math.min(1, (performance.now() - s) / 700);
+      n.material.emissiveIntensity = Math.sin(q * Math.PI) * .7;
+      if (q < 1) requestAnimationFrame(f); else n.material.emissiveIntensity = 0;
+    })();
+  });
+}
+
+/* ---------- 拾取 ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pick(e) {
+  const r = cv.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;     // Y 取负
+  ray.setFromCamera(ptr, camera);
+  return ray.intersectObjects(HITS)[0];
+}
+
+const tipEl = document.getElementById('tip');
+const TIP0 = tipEl.innerHTML;
+let hov = null;
+
+cv.addEventListener('pointermove', e => {
+  if (!READY) return;
+  const hit = pick(e);
+  const id = hit ? hit.object.userData.node : null;
+  if (id === hov) return;
+  hov = id;
+  cv.style.cursor = id ? 'pointer' : 'grab';
+  // 悬停放大 —— 不给反馈的话，孩子不知道小人能点
+  Object.keys(NODES).forEach(k => NODES[k].scale.setScalar(k === id ? 1.1 : 1));
+  if (!id) { tipEl.innerHTML = TIP0; return; }
+  const m = SCENE_MARKS.find(x => x.node === id);
+  const L = GAME.levels[m.i - 1];
+  tipEl.innerHTML = `第 ${m.i} 关 · ${L.tip} <span class="go">—— 点它进去</span>`;
+});
+
+// 点击要自己判定：OrbitControls 不管"点一下"，不判位移的话拖视角会误触发进关
+let dn = null, lastDown = null, entered = false;
+
+function tryEnter(e) {
+  // 位移阈值：真鼠标点一下手抖几像素是常事，6px 太紧会把它当成"拖拽转视角"而进不去
+  if (entered || !READY || !lastDown || lastDown.m >= 12) return;
+  const hit = pick(e);
+  if (!hit) return;
+  entered = true;
+  location.href = `index.html?i=${hit.object.userData.i}`;
+}
+
+cv.addEventListener('pointerdown', e => {
+  dn = { x: e.clientX, y: e.clientY, m: 0 };
+  lastDown = dn;                       // click 兜底要用，pointerup 不清它
+  controls.autoRotate = false;
+});
+cv.addEventListener('pointermove', e => {
+  if (dn) { dn.m += Math.abs(e.clientX - dn.x) + Math.abs(e.clientY - dn.y); dn.x = e.clientX; dn.y = e.clientY; }
+});
+cv.addEventListener('pointerup', e => {
+  tryEnter(e);
+  dn = null;
+  setTimeout(() => { if (!dn) controls.autoRotate = !SKIP; }, 2500);
+});
+// 兜底：指针在画布外松开等情况 pointerup 可能不来，用 click 再兜一道。
+// pointerup 已经跳走的话页面早就卸载了，这个不会重复触发。
+cv.addEventListener('click', e => { tryEnter(e); lastDown = null; });
+cv.addEventListener('wheel', () => { controls.autoRotate = false; setTimeout(() => controls.autoRotate = !SKIP, 3000); }, { passive: true });
+
+/* ---------- 自适应 ---------- */
+function fit() {
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+fit();
+
+(function loop() {
+  requestAnimationFrame(loop);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>

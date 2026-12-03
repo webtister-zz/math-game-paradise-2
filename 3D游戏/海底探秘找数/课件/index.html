@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海底探秘找数 · 课件</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none;overflow:hidden}
+  body{display:flex;flex-direction:column;background:#0a2d4d;color:#fff;position:relative}
+  #bg{position:fixed;inset:0;background-size:cover;background-position:center;background-color:#0c3a63;z-index:0}
+  header,main{position:relative;z-index:1}
+  header{display:flex;align-items:center;gap:16px;padding:10px 22px;background:#0d3c66;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+  header h1{margin:0;font-size:20px;letter-spacing:3px;color:#ffd86b}
+  header .lv{font-size:15px;background:rgba(255,255,255,.14);padding:4px 14px;border-radius:14px;white-space:nowrap}
+  header .dots{flex:1;display:flex;gap:4px;flex-wrap:wrap}
+  header .dots i{width:14px;height:6px;border-radius:3px;background:rgba(255,255,255,.22)}
+  header .dots i.on{background:#ffd86b}
+  header .dots i.done{background:#2fa86a}
+  header .dots i.teach{background:#4aa3d8}
+  main{flex:1;display:flex;min-height:0}
+  #stage{flex:1.4;position:relative;background:transparent}
+  #stage canvas{display:block}
+  #tip{position:absolute;left:16px;bottom:14px;font-size:14px;color:rgba(255,255,255,.78);text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  #panel{flex:1;background:#fff;color:#20303d;padding:24px 30px;display:flex;flex-direction:column;overflow-y:auto}
+  .kind{font-size:13px;color:#2f6fb0;background:#e5f0fa;align-self:flex-start;padding:3px 12px;border-radius:12px}
+  #q{margin:12px 0 6px;font-size:25px;font-weight:bold;line-height:1.5}
+  #sub{font-size:15px;color:#7a8b9c;margin:0 0 14px;line-height:1.7}
+  #res{display:none;padding:15px 18px;border-radius:12px;background:#fff8e0;border-left:5px solid #ffd56a;font-size:17px;line-height:1.75}
+  #res.show{display:block}
+  #know{margin-top:auto;padding-top:14px;border-top:1px dashed #d3e2ef;font-size:14px;color:#5a7188;line-height:1.7}
+  .go{margin-top:14px;align-self:flex-end;background:#2fa86a;color:#fff;border:none;
+    padding:12px 34px;border-radius:26px;font-size:18px;cursor:pointer;font-family:inherit;font-weight:bold}
+  .go.hide{display:none}
+  .goal{font-size:18px;line-height:2.1;margin:8px 0 0}
+  .goal b{color:#2f6fb0}
+  #toast{position:absolute;top:16%;left:50%;transform:translateX(-50%);font-size:22px;font-weight:bold;color:#fff;
+    background:rgba(6,40,70,.85);padding:8px 24px;border-radius:18px;opacity:0;transition:opacity .25s;pointer-events:none}
+  #cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:linear-gradient(160deg,#0d3c66,#062036);gap:14px;z-index:5}
+  #cover h2{font-size:44px;margin:0;color:#ffd86b;letter-spacing:6px}
+  #cover p{margin:0;opacity:.9}
+  #cover button{margin-top:12px;font-family:inherit;font-size:19px;padding:13px 46px;border:none;border-radius:28px;
+    background:#2fa86a;color:#fff;font-weight:bold;cursor:pointer}
+  #loadTip{position:absolute;top:46%;left:50%;transform:translateX(-50%);color:#fff;font-size:19px;z-index:6;
+    background:rgba(6,40,70,.85);padding:12px 26px;border-radius:18px}
+#verTag{position:fixed;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.45);z-index:99;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<header>
+  <h1>海底探秘找数</h1>
+  <span class="lv" id="lvTag">一年级 · 认识 1~99</span>
+  <div class="dots" id="dots"></div>
+  <span class="lv" id="pager"></span>
+</header>
+<main>
+  <div id="stage">
+    <div id="tip"></div>
+    <div id="toast"></div>
+    <div id="loadTip">🐚 正在加载海洋生物…</div>
+    <div id="cover">
+      <h2>海底探秘找数</h2>
+      <p>一年级 · 认识 1 ~ 99</p>
+      <button id="go">开始上课 🌊</button>
+    </div>
+  </div>
+  <div id="panel">
+    <span class="kind" id="kind"></span>
+    <p id="q"></p>
+    <p id="sub"></p>
+    <div id="res"></div>
+    <button class="go hide" id="next">继续 →</button>
+    <div id="know"></div>
+  </div>
+</main>
+<div id="verTag">v20</div>
+
+<script src="../lib/three.min.js?v=20"></script>
+<script src="../art/cards.js?v=20"></script>
+<script src="../data.js?v=20"></script>
+<script src="../creatures.js?v=20"></script>
+<script>
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearAlpha(0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xcfe9ff, 0x2e5f80, .62));
+const sun = new THREE.DirectionalLight(0xffffff, .78); sun.position.set(4, 14, 8); scene.add(sun);
+const seabed = buildSeabed(scene);
+const bubbles = seabed.bubbles;
+const camera = new THREE.PerspectiveCamera(50, 1, .1, 300);
+const groupLayer = new THREE.Group(); scene.add(groupLayer);
+const $ = id => document.getElementById(id);
+
+/* ---------- 课程步骤 ---------- */
+const LEVELS = GAME.levels.filter(l => l.mode !== 'collect');   // 收集类要一只只点,不适合投影讲
+const STEPS = [{ t: 'goal' }, { t: 'box' }];
+LEVELS.forEach(L => { STEPS.push({ t: 'level', L }); L.rounds.forEach(R => STEPS.push({ t: 'quiz', L, R })); });
+STEPS.push({ t: 'end' });
+
+const state = { i: 0, locked: false, groups: [], hits: [], order: [] };
+
+function toast(m) {
+  const t = $('toast'); t.textContent = m; t.style.opacity = 1;
+  clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 1200);
+}
+function dots() {
+  $('dots').innerHTML = STEPS.map((s, i) =>
+    `<i class="${i < state.i ? 'done' : i === state.i ? 'on' : (s.t === 'goal' || s.t === 'box' || s.t === 'level' || s.t === 'end') ? 'teach' : ''}"></i>`).join('');
+}
+function clearWorld() {
+  while (groupLayer.children.length) groupLayer.remove(groupLayer.children[0]);
+  state.groups = []; state.hits = []; state.order = []; state.locked = false;
+}
+function hitbox(x, y, h, tag) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(h.x * 2 + .5, h.y * 2 + .5, 2.2),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  m.position.set(x, y, 0); Object.assign(m.userData, tag); return m;
+}
+/* 把 n 只生物摆成一行 */
+function rowOf(n, kind, gap = 2.1) {
+  for (let i = 0; i < n; i++) {
+    const p = CREATURES[kind].clone();
+    p.position.set((i - (n - 1) / 2) * gap, 2.9, 0);
+    p.userData.baseY = 2.9; p.userData.spin = .25;
+    groupLayer.add(p); state.order.push(p);
+    groupLayer.add(state.hits[state.hits.push(hitbox(p.position.x, 2.9, { x: .8, y: .8, z: .8 }, { pi: i })) - 1]);
+  }
+}
+/* 摆 4 群(找一群 / 比多少 共用) */
+function groupsOf(R) {
+  const XS = [-13, -4.35, 4.35, 13], start = Math.max(0, Math.floor((4 - R.groups.length) / 2));
+  R.groups.forEach((g, i) => {
+    const k = start + i;
+    const o = buildGroup(g.n, g.kind, true);
+    o.position.set(XS[k], 2.9, 0); o.userData.baseY = 2.9;
+    groupLayer.add(o); state.groups.push(o);
+    groupLayer.add(hitbox(XS[k], 2.9, o.userData.half, { gi: i }));
+  });
+}
+function levelFlag(x) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 4.6, 8),
+    new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: .7 }));
+  pole.position.y = 2.3; g.add(pole);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .85),
+    new THREE.MeshStandardMaterial({ color: 0xff6b6b, roughness: .8, side: THREE.DoubleSide }));
+  cloth.position.set(.7, 4.1, 0); g.add(cloth);
+  g.position.set(x, 0.4, 0); groupLayer.add(g);
+}
+
+/* ---------- 渲染 ---------- */
+function render() {
+  const st = STEPS[state.i];
+  clearWorld();
+  dots();
+  $('res').className = ''; $('next').className = 'go hide';
+  const L = st.L, R = st.R;
+  $('lvTag').textContent = st.t === 'quiz' ? `${L.name} · ${L.range}` : '一年级 · 认识 1~99';
+  $('pager').textContent = `${state.i + 1} / ${STEPS.length}`;
+
+  if (st.t === 'goal') {
+    $('kind').textContent = '学习目标';
+    $('q').textContent = '这节课我们要学会';
+    $('sub').textContent = '';
+    $('q').innerHTML = '<span class="goal">' +
+      '① 从不同方向看,数出海底有几只生物<br>' +
+      '② 满 <b>10</b> 只装一小盒 —— 几盒就是<b>几个十</b><br>' +
+      '③ 会比多少,也会数「第几只」<br>' +
+      '④ 从 1 数到 99,越数越熟练</span>';
+    $('know').innerHTML = '';
+    $('tip').textContent = '点「继续」开始上课';
+    $('next').textContent = '继续 →'; $('next').className = 'go';
+    rowOf(5, 'fish', 3.2);
+    fitCamera(camera, 20, 9, 2.9, 4.4);
+    return;
+  }
+  if (st.t === 'box') {
+    $('kind').textContent = '认一认';
+    $('q').textContent = '认识小盒子:一盒 = 10 只';
+    $('sub').textContent = '满 10 只就装一小盒。数数的时候先看有几盒,再数零头。';
+    $('know').innerHTML = '💡 2 盒 + 3 只 = <b>23</b> —— 先读十位,再读个位';
+    $('tip').textContent = '一盒装 10 只';
+    const demo = buildGroup(13, 'fish', true);
+    demo.position.set(0, 2.9, 0); demo.userData.baseY = 2.9;
+    groupLayer.add(demo); state.groups.push(demo);
+    fitCamera(camera, 14, 9, 2.9, 4.4);
+    $('next').textContent = '继续 →'; $('next').className = 'go';
+    return;
+  }
+  if (st.t === 'level') {
+    $('kind').textContent = L.name;
+    $('q').textContent = `${L.name} · ${L.range}`;
+    $('sub').textContent = L.tip;
+    $('know').innerHTML = '';
+    $('tip').textContent = '';
+    // 摆一排同种生物做示意
+    rowOf(Math.min(10, Math.max(3, L.id * 2)), ['fish','star','jelly','crab','dolphin','seahorse','puffer','turtle'][L.id % 8], 2.2);
+    fitCamera(camera, 26, 9, 2.9, 4.4);
+    $('next').textContent = '开始做题 →'; $('next').className = 'go';
+    return;
+  }
+  if (st.t === 'end') {
+    $('kind').textContent = '小结';
+    $('q').textContent = '🎉 这节课你都学会啦!';
+    $('sub').textContent = '';
+    $('q').innerHTML = '<span class="goal">' +
+      '① 满 10 只装一小盒<br>' +
+      '② 几盒就是几个十<br>' +
+      '③ 几盒 + 几只 → 先读十位,再读个位<br>' +
+      '④ 「几个」是数量,「第几」是排队的位置</span>';
+    $('know').innerHTML = '';
+    $('tip').textContent = '';
+    rowOf(10, 'fish', 2.4);
+    fitCamera(camera, 26, 9, 2.9, 4.4);
+    $('next').textContent = '再上一次 ↺'; $('next').className = 'go';
+    return;
+  }
+
+  // ---- 题目 ----
+  state.locked = false;
+  if (L.mode === 'find') {
+    $('kind').textContent = `${L.name} · ${L.range}`;
+    $('q').textContent = `找出数量正好是 ${R.target} 的那一群`;
+    $('sub').textContent = L.tip;
+    $('tip').textContent = '👆 点一点海底里数量正好对的那一群';
+    groupsOf(R);
+    fitCamera(camera, 32, 10, 2.9, 4.4);
+  } else if (L.mode === 'compare') {
+    $('kind').textContent = `${L.name} · 比多少`;
+    $('q').textContent = `点数量${R.want === 'more' ? '多' : '少'}的那一群`;
+    $('sub').textContent = '先数一数每一群各有几只,再比较。';
+    $('tip').textContent = '👆 点出数量最多(最少)的那一群';
+    groupsOf(R);
+    fitCamera(camera, 32, 10, 2.9, 4.4);
+  } else {   // ordinal
+    $('kind').textContent = `${L.name} · 第几`;
+    $('q').textContent = `点出第 ${R.pos} 只${KINDS[R.kind].name}`;
+    $('sub').textContent = '从旗子那边数起:第 1 只、第 2 只……';
+    $('tip').textContent = '👆 从左边旗子处开始数';
+    rowOf(R.count, R.kind, 3.6);
+    levelFlag(-(R.count - 1) * 3.6 / 2 - 3.2);
+    fitCamera(camera, R.count * 3.6 + 12, 10, 2.9, 4.4);
+  }
+  const kn = { 1: '一群一群地数:1、2、3、4、5。', 2: '数量多了,可以两只两只地数。',
+               4: '满 10 只装一小盒。1 盒 + 几只,就是「十几」。', 5: '几盒就是几个十。先读十位,再读个位。',
+               7: '比多少:先分别数出来,再比大小。', 8: '「第几」是排队的位置,不是一共有几个。' };
+  $('know').innerHTML = `💡 知识点：${kn[L.id] || L.tip}`;
+}
+
+/* ---------- 判定 ---------- */
+function judge(i) {
+  const st = STEPS[state.i], L = st.L, R = st.R;
+  if (L.mode === 'ordinal') { if (!judgeOrdinal(i)) return; return; }
+  const ns = R.groups.map(g => g.n);
+  const good = L.mode === 'find' ? ns[i] === R.target
+             : ns[i] === (R.want === 'more' ? Math.max(...ns) : Math.min(...ns));
+  if (!good) { toast('💡 再数一数～'); state.groups[i].userData.shake = 1; return; }
+  state.locked = true;
+  toast('✅ 找对啦!');
+  const t = R.target || ns[i] || 0;
+  const detail = ns.join(' 只、') + ' 只';
+  $('res').className = 'show';
+  $('res').innerHTML = L.mode === 'find'
+    ? (t < 11 ? `✅ 数一数:一共 <b>${t}</b> 只。`
+              : `✅ <b>${Math.floor(t/10)}</b> 盒(每盒 10 只)+ <b>${t%10}</b> 只零头 = <b>${t}</b><br>${Math.floor(t/10)} 个十和 ${t%10} 个一。`)
+    : `✅ 这几群分别是 ${detail}。<br>${R.want === 'more' ? '最多' : '最少'}的是 <b>${ns[i]}</b> 只。`;
+  $('next').textContent = '下一题 →'; $('next').className = 'go';
+  dots();
+}
+function judgeOrdinal(i) {
+  const R = STEPS[state.i].R;
+  if (i !== R.pos - 1) { toast(i < R.pos - 1 ? '💡 再往后数数' : '💡 再往前数数'); state.order[i].userData.shake = 1; return false; }
+  state.locked = true;
+  toast('✅ 找对啦!');
+  $('res').className = 'show';
+  $('res').innerHTML = `✅ 从旗子那边数起,第 <b>${R.pos}</b> 只就是这一只。<br>
+    「第几」说的是排在第几个位置,和「一共几只」不是一回事哦。`;
+  $('next').textContent = '下一题 →'; $('next').className = 'go';
+  return true;
+}
+
+/* ---------- 交互 ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', ev => {
+  if (state.locked) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(state.hits)[0];
+  if (!hit) return;
+  const u = hit.object.userData;
+  if (u.pi !== undefined) judge(u.pi);
+  else if (u.gi !== undefined) judge(u.gi);
+});
+$('next').onclick = () => {
+  if (state.i >= STEPS.length - 1) { state.i = 0; render(); return; }
+  state.i++; render();
+};
+
+/* ---------- 循环 ---------- */
+function fitCamera(cam, spanX, spanY, lookY, camY) {
+  const tan = Math.tan(cam.fov * Math.PI / 360);
+  const d = Math.max(spanX / (2 * tan * cam.aspect), spanY / (2 * tan)) + 1.6;
+  cam.position.set(0, camY, d); cam.lookAt(0, lookY, 0);
+}
+let ready = false;                      // 生物没载入前不能渲染,否则 rowOf 里 CREATURES[kind] 是 undefined
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (ready) render();
+}
+addEventListener('resize', resize);
+(function loop() {
+  requestAnimationFrame(loop);
+  const t = performance.now() / 1000;
+  bubbles.forEach((b, i) => { b.position.y += .012 + (i % 3) * .004; if (b.position.y > 11) b.position.y = 0; });
+  groupLayer.children.forEach((o, i) => {
+    if (o.userData.baseY === undefined) return;
+    o.position.y = o.userData.baseY + Math.sin(t * 1.1 + i * .7) * .16;
+    if (o.userData.shake) { o.position.x += Math.sin(t * 40) * .06; if (--o.userData.shake <= 0) o.userData.shake = 0; }
+    o.children.forEach(c => { if (c.userData.spin) c.rotation.y += .01 * c.userData.spin; });
+  });
+  renderer.render(scene, camera);
+})();
+
+/* ---------- 启动 ---------- */
+resize();
+setBackdrop('../bg/bg_d.png');
+const _tip = $('loadTip');
+loadCards('../art/card_').then(r => r.missing.length ? loadGlbFallback('../模型/creatures.glb') : null).then(() => {
+  if (!Object.keys(CREATURES).length) throw new Error('一张生物卡片或模型都没载入');
+  ready = true;
+  resize();                                                       // 现在才第一次渲染
+  renderer.render(scene, camera); renderer.render(scene, camera);   // 预热:提前把贴图传上 GPU
+  _tip.style.display = 'none';
+}).catch(e => {
+  _tip.style.background = 'rgba(150,30,30,.92)';
+  _tip.innerHTML = '⚠ 生物加载失败<br>' + String(e && e.message || e) +
+    '<br><span style="font-size:13px">请按 Ctrl+F5 强制刷新</span>';
+});
+$('go').onclick = () => { $('cover').style.display = 'none'; if (ready) { resize(); render(); } };
+</script>
+</body>
+</html>

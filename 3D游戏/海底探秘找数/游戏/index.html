@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>海底探秘找数</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none}
+  #bg{position:fixed;inset:0;background-size:auto 100%;background-repeat:repeat-x;background-color:#0c3a63}
+  #cv{display:block;width:100%;height:100%;position:relative}
+  .hud{position:absolute;color:#fff;text-shadow:0 2px 6px rgba(0,20,40,.65);pointer-events:none}
+  #top{top:12px;left:16px;font-size:16px}
+  #top b{color:#ffe08a}
+  #task{top:10px;left:50%;transform:translateX(-50%);background:rgba(6,40,70,.82);border:2px solid rgba(255,255,255,.25);
+    border-radius:20px;padding:9px 26px;font-size:24px;font-weight:bold;letter-spacing:1px;white-space:nowrap}
+  #task b{color:#ffd86b;font-size:32px}
+  #hint{top:56px;left:50%;transform:translateX(-50%);font-size:14px;opacity:.9;white-space:nowrap}
+  #shelf{position:absolute;left:16px;bottom:14px;background:rgba(6,40,70,.74);border-radius:14px;padding:8px 13px;
+    color:#fff;font-size:14px;min-width:180px;pointer-events:none}
+  #shelf .boxes{margin-top:4px;display:flex;gap:3px;flex-wrap:wrap;max-width:180px}
+  #shelf .bx{width:20px;height:16px;background:#f0dcae;border:1px solid #b08d4a;border-radius:3px;position:relative}
+  #shelf .bx::after{content:"10";position:absolute;inset:0;font-size:8px;color:#8a6a2f;text-align:center;line-height:16px}
+  /* 左右移动按钮 */
+  .nav{position:absolute;bottom:16px;width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,255,255,.5);
+    background:rgba(6,40,70,.55);color:#fff;font-size:32px;line-height:1;cursor:pointer;font-family:inherit;
+    display:flex;align-items:center;justify-content:center;touch-action:none}
+  .nav:active{background:rgba(255,216,107,.75);color:#0d3c66}
+  #navL{left:50%;transform:translateX(-104px)} #navR{left:50%;transform:translateX(30px)}
+  #albumBtn{position:absolute;right:16px;top:12px;background:rgba(6,40,70,.8);border:2px solid rgba(255,255,255,.35);
+    color:#fff;font-family:inherit;font-size:15px;padding:8px 16px;border-radius:16px;cursor:pointer}
+  #loadTip{position:absolute;top:46%;left:50%;transform:translateX(-50%);color:#fff;font-size:20px;
+    background:rgba(6,40,70,.85);padding:12px 28px;border-radius:20px;text-align:center;max-width:80vw;line-height:1.6}
+  #loadTip.err{background:rgba(150,30,30,.92);font-size:16px}
+  #toast{position:absolute;top:34%;left:50%;transform:translateX(-50%);font-size:28px;font-weight:bold;
+    padding:9px 28px;border-radius:22px;opacity:0;transition:opacity .25s;pointer-events:none;
+    background:rgba(6,40,70,.85);color:#fff;white-space:nowrap}
+  #done{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);display:none;background:#2fa86a;color:#fff;
+    border:none;font-family:inherit;font-size:20px;font-weight:bold;padding:12px 32px;border-radius:26px;cursor:pointer;
+    box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  /* 弹窗 */
+  .ovl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,20,40,.62);z-index:9}
+  .ovl.show{display:flex}
+  #card{background:linear-gradient(160deg,#1d5b8f,#0d2740);border:2px solid rgba(255,255,255,.2);border-radius:22px;
+    padding:26px 40px;text-align:center;color:#fff;max-width:660px;box-shadow:0 16px 50px rgba(0,0,0,.5)}
+  #card h2{margin:0 0 8px;font-size:30px;color:#ffd86b}
+  #card p{margin:0 0 18px;font-size:17px;line-height:1.7;opacity:.95}
+  #card button{font-family:inherit;font-size:18px;padding:11px 32px;border:none;border-radius:26px;cursor:pointer;
+    background:#2fa86a;color:#fff;font-weight:bold;margin:0 5px}
+  #card img{width:190px;border-radius:16px;margin:6px 0 12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  /* 图鉴 */
+  #album{background:linear-gradient(160deg,#12456f,#08243c);border:2px solid rgba(255,255,255,.2);border-radius:22px;
+    padding:22px 26px;color:#fff;max-width:900px;max-height:86vh;overflow:auto;box-shadow:0 16px 50px rgba(0,0,0,.5)}
+  #album h2{margin:0 0 14px;font-size:26px;color:#ffd86b;text-align:center}
+  #albumGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .acard{background:rgba(255,255,255,.08);border-radius:14px;padding:8px;text-align:center;position:relative}
+  .acard img{width:100%;border-radius:10px;display:block}
+  .acard .nm{font-size:15px;margin-top:6px;font-weight:bold}
+  .acard .ct{font-size:13px;opacity:.8}
+  .acard.lock img{filter:grayscale(1) brightness(.45)}
+  .acard.lock .nm::after{content:" 🔒"}
+#lvBox{background:linear-gradient(160deg,#1a4f7d,#0a2135);border:2px solid rgba(255,255,255,.22);border-radius:24px;
+    padding:26px 30px;color:#fff;max-width:860px;box-shadow:0 18px 56px rgba(0,0,0,.5)}
+  #lvBox h2{margin:0 0 6px;font-size:30px;color:#ffd86b;text-align:center}
+  #lvBox .sub{margin:0 0 18px;text-align:center;font-size:14px;opacity:.75}
+  #lvGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .lvcard{position:relative;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.18);border-radius:16px;
+    padding:14px 10px;color:#fff;font-family:inherit;cursor:pointer;text-align:center;transition:.15s;display:flex;
+    flex-direction:column;align-items:center;gap:5px}
+  .lvcard:hover{background:rgba(255,255,255,.2);transform:translateY(-3px);border-color:#ffd86b}
+  .lvcard .num{font-size:26px;font-weight:bold;color:#ffd86b;line-height:1}
+  .lvcard .nm{font-size:15px;font-weight:bold}
+  .lvcard .rg{font-size:12px;opacity:.75}
+  .lvcard .md{font-size:20px}
+  .lvcard.done{border-color:#2fa86a;background:rgba(47,168,106,.22)}
+  .lvcard .tick{position:absolute;right:7px;top:5px;color:#6ee7a0;font-size:16px;font-weight:bold}
+  #menuBtn{position:absolute;right:16px;top:56px;background:rgba(6,40,70,.8);border:2px solid rgba(255,255,255,.35);
+    color:#fff;font-family:inherit;font-size:15px;padding:8px 16px;border-radius:16px;cursor:pointer}
+  #verTag{position:fixed;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.45);z-index:99;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="cv"></canvas>
+<div class="hud" id="top">第 <b id="lv">1</b>/<b id="lvAll">8</b> 关 · <b id="rg"></b> · 第 <b id="rd">1</b>/<b id="rdAll">3</b> 轮</div>
+<div class="hud" id="task">找出 <b id="tg">3</b> 只</div>
+<div class="hud" id="hint"></div>
+<div id="shelf">🎁 收藏盒子 <b id="bxcount">0</b> 个<div class="boxes" id="bxlist"></div></div>
+<button class="nav" id="navL">◀</button>
+<button class="nav" id="navR">▶</button>
+<button id="musicBtn" style="right:150px">🔊 音乐</button>
+<button id="menuBtn">☰ 选关</button>
+<button id="albumBtn">📖 图鉴 <span id="albumN">0</span>/<span id="albumT">16</span></button>
+<button id="done">收好了 ✓</button>
+<div id="toast"></div>
+<div id="loadTip">🐚 正在加载海洋生物…</div>
+
+<div class="ovl" id="levelSel"><div id="lvBox">
+  <h2>🌊 海底探秘找数</h2>
+  <p class="sub">一年级 · 认识 1~99 —— 点一个关卡开始</p>
+  <div id="lvGrid"></div>
+</div></div>
+<div class="ovl" id="panel"><div id="card"><h2></h2><p></p><div id="btns"></div></div></div>
+<div class="ovl" id="albumOvl"><div id="album"><h2>📖 我的海洋图鉴</h2><div id="albumGrid"></div>
+  <div style="text-align:center;margin-top:16px"><button id="albumClose">关闭</button></div></div></div>
+
+<script src="../lib/three.min.js?v=25"></script>
+<script src="../lib/GLTFLoader.js?v=25"></script>
+<script src="../data.js?v=25"></script>
+<script src="../art/cards.js?v=25"></script>
+<script src="../creatures.js?v=25"></script>
+<script>
+/* ===================== 场景 ===================== */
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('cv'), antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearAlpha(0);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, .1, 300);
+scene.add(new THREE.HemisphereLight(0xcfe9ff, 0x2e5f80, .62));
+const sun = new THREE.DirectionalLight(0xffffff, .78);
+sun.position.set(4, 14, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+const seabed = buildSeabed(scene);
+const bubbles = seabed.bubbles;
+
+const WORLD_W = 84;                    // 海底世界总宽(比屏幕宽好几倍,要游着探索)
+const layers = new THREE.Group(); scene.add(layers);
+let camZ = 14, camY = 4.4, lookY = 2.6, playerX = 0;
+
+/* ===================== 小潜艇(玩家) ===================== */
+function buildSub() {
+  const g = new THREE.Group();
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: .5 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fe0f5, roughness: .15, metalness: .2 });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.62, 1.5, 6, 18), yellow);
+  body.rotation.z = Math.PI / 2; body.castShadow = true; g.add(body);
+  const win = new THREE.Mesh(new THREE.CircleGeometry(.34, 20), glass);
+  win.position.set(.15, 0, .62); g.add(win);
+  const win2 = win.clone(); win2.position.z = -.62; win2.rotation.y = Math.PI; g.add(win2);
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(.42, .9, 4), yellow);
+  fin.position.set(-.3, .72, 0); g.add(fin);
+  const prop = new THREE.Mesh(new THREE.BoxGeometry(.12, .8, .12), glass);
+  prop.position.set(-1.35, 0, 0); g.add(prop);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10),
+    new THREE.MeshStandardMaterial({ color: 0xfff2b0, emissive: 0xfff2b0, emissiveIntensity: .9 }));
+  lamp.position.set(1.05, .12, 0); g.add(lamp);
+  return g;
+}
+const sub = buildSub(); sub.scale.setScalar(.78); scene.add(sub);
+
+/* ===================== 状态 ===================== */
+const $ = id => document.getElementById(id);
+const state = { lv: 0, rd: 0, boxes: 0, locked: false, mode: 'find', groups: [], hit: [], picked: 0, targets: [] };
+const found = JSON.parse(localStorage.getItem('haidi_album') || '{}');   // 图鉴:kind -> 收集次数
+
+function toast(msg, color) {
+  const t = $('toast'); t.textContent = msg; t.style.color = color || '#fff'; t.style.opacity = 1;
+  clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 1200);
+}
+function addFound(kind, n = 1) {
+  found[kind] = (found[kind] || 0) + n;
+  localStorage.setItem('haidi_album', JSON.stringify(found));
+  renderAlbum();
+}
+
+/* ===================== 每关布局 ===================== */
+function clearWorld() {
+  layers.traverse(o => { if (o.isMesh || o.isGroup) o.userData._x = null; });
+  while (layers.children.length) layers.remove(layers.children[0]);
+  state.groups = []; state.hit = []; state.targets = [];
+}
+function hitbox(x, y, h) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(h.x * 2 + .5, h.y * 2 + .5, 2),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  m.position.set(x, y, 0); return m;
+}
+
+function layoutFind(R) {
+  const XS = [-27.5, -9.5, 9.5, 27.5], YS = [2.9, 2.9, 2.9, 2.9], ZS = [0, 0, 0, 0];   // 统一高度一行;单排后每群更长,故拉开间距
+  R.groups.forEach((grp, i) => {
+    const g = buildGroup(grp.n, grp.kind);
+    g.position.set(XS[i], YS[i], ZS[i]); g.userData.baseY = YS[i];
+    layers.add(g); state.groups.push(g);
+    const h = hitbox(XS[i], YS[i], g.userData.half); h.userData.gi = i;
+    layers.add(h); state.hit.push(h);
+  });
+}
+
+function layoutCollect(R) {
+  const kinds = Object.keys(KINDS);
+  const want = R.target + 2 + (R.target > 9 ? 2 : 0);   // 多放几只,考"刚好停手"
+  const list = [];
+  for (let i = 0; i < want; i++) list.push(R.kind);
+  const others = kinds.filter(k => k !== R.kind);
+  for (let i = 0; i < 7; i++) list.push(others[i % others.length]);
+  // 洗牌(用固定步长,避免每次都一样)
+  for (let i = list.length - 1; i > 0; i--) { const j = (i * 7 + 3) % (i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+  list.forEach((kind, i) => {
+    const p = CREATURES[kind] ? CREATURES[kind].clone() : new THREE.Mesh(new THREE.SphereGeometry(.4, 12, 10), mat(0xF5A25C));
+    const col = i % 7, row = Math.floor(i / 7);
+    const x = -36 + col * 12;
+    const y = 2.6 + row * 3.0;
+    p.position.set(x, y, 0); p.userData.baseY = y; p.userData.kind = kind;
+    p.userData.spin = .3 + (i % 4) * .1;
+    layers.add(p); state.targets.push(p);
+    const h = hitbox(x, y, { x: .75, y: .75, z: .75 }); h.userData.pi = i;
+    layers.add(h); state.hit.push(h);
+  });
+}
+
+function layoutCompare(R) {                                // 比多少:几群散开,带着问"哪群多"
+  const XS = [-27.5, -9.5, 9.5, 27.5], YS = [2.9, 2.9, 2.9, 2.9];
+  const start = Math.max(0, Math.floor((XS.length - R.groups.length) / 2));
+  R.groups.forEach((grp, i) => {
+    const k = start + i;
+    const g = buildGroup(grp.n, grp.kind);
+    g.position.set(XS[k], YS[k], 0); g.userData.baseY = YS[k];
+    layers.add(g); state.groups.push(g);
+    const h = hitbox(XS[k], YS[k], g.userData.half); h.userData.gi = i;
+    layers.add(h); state.hit.push(h);
+  });
+}
+const DIRNAME = { lr: '从左边数起', rl: '从右边数起', tb: '从上边数起', bt: '从下边数起' };
+function layoutOrdinal(R) {
+  const dir = R.dir || 'lr', n = R.count;
+  const vert = dir === 'tb' || dir === 'bt';
+  const GAP = vert ? 2.7 : 3.7;
+  const cx = 0, cy = 3.4;
+  const at = i => {                                  // 下标 0 就是"第 1 只",按方向摆到对应那一端
+    const k = (n - 1) / 2 - i;
+    if (dir === 'lr') return [cx + (i - (n - 1) / 2) * GAP, cy];
+    if (dir === 'rl') return [cx + k * GAP, cy];
+    if (dir === 'tb') return [cx, cy + k * GAP];
+    return [cx, cy - k * GAP];                       // bt:第 1 只在最下面
+  };
+  for (let i = 0; i < n; i++) {
+    const [x, y] = at(i);
+    const p = CREATURES[R.kind].clone();
+    p.position.set(x, y, 0); p.userData.baseY = y; p.userData.spin = .22;
+    layers.add(p); state.targets.push(p);
+    const h = hitbox(x, y, { x: .8, y: .8, z: .8 }); h.userData.pi = i;
+    layers.add(h); state.hit.push(h);
+  }
+  const [fx, fy] = at(0);                            // 旗子插在"第 1 只"那一端
+  const flag = new THREE.Group();
+  const ph = vert ? 3.0 : 4.6;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, ph, 8),
+    new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: .7 }));
+  pole.position.y = ph / 2; flag.add(pole);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .85),
+    new THREE.MeshStandardMaterial({ color: 0xff6b6b, roughness: .8, side: THREE.DoubleSide }));
+  cloth.position.set(.7, ph - .5, 0); flag.add(cloth);
+  if (vert) flag.position.set(fx - 3.2, fy - 3.6, 0);        // 竖排:插在列左侧,杆顶大约齐起点那只
+  else flag.position.set(fx + (dir === 'lr' ? -2.9 : 2.9), fy - 2.0, 0);
+  layers.add(flag);
+}
+
+/* ===================== 选关页 ===================== */
+const PROG_KEY = 'haidi_progress';
+const progress = JSON.parse(localStorage.getItem(PROG_KEY) || '{}');
+const MODE_ICON = { find: '🔍', collect: '🖐', compare: '⚖', ordinal: '🔢' };
+const MODE_HINT = { find: '找一群', collect: '收一只', compare: '比多少', ordinal: '第几' };
+function renderLevelSel() {
+  $('lvGrid').innerHTML = GAME.levels.map((l, i) =>
+    `<button class="lvcard ${progress[l.id] ? 'done' : ''}" data-i="${i}">
+       ${progress[l.id] ? '<span class="tick">✓</span>' : ''}
+       <span class="num">${i + 1}</span><span class="md">${MODE_ICON[l.mode] || '🔍'}</span>
+       <span class="nm">${MODE_HINT[l.mode] || '找一群'}</span>
+       <span class="rg">${l.mode === 'ordinal' ? '左右上下' : l.mode === 'compare' ? '谁多谁少' : l.range}</span></button>`).join('');
+}
+$('lvGrid').onclick = e => {
+  const b = e.target.closest('.lvcard'); if (!b) return;
+  startLevel(+b.dataset.i);
+};
+function startLevel(i) {
+  state.lv = i; state.rd = 0; state.boxes = 0; state.locked = false;
+  $('bxcount').textContent = 0; $('bxlist').innerHTML = '';
+  $('levelSel').classList.remove('show'); hideCard();
+  renderRound();
+  if (musicOn) startBgm();
+}
+$('menuBtn').onclick = () => { renderLevelSel(); $('levelSel').classList.add('show'); };
+
+/* ===================== 关卡推进 ===================== */
+function renderRound() {
+  const L = GAME.levels[state.lv], R = L.rounds[state.rd];
+  state.mode = L.mode; state.locked = false; state.picked = 0;
+  $('lv').textContent = state.lv + 1; $('lvAll').textContent = GAME.levels.length;
+  $('rg').textContent = L.range; $('rd').textContent = state.rd + 1; $('rdAll').textContent = L.rounds.length;
+  $('hint').textContent = L.tip;
+  $('done').style.display = 'none';
+  if (L.mode === 'find') {
+    $('task').innerHTML = `找出 <b>${R.target}</b> 只`;
+  } else if (L.mode === 'compare') {
+    $('task').innerHTML = `点数量<b>${R.want === 'more' ? '多' : '少'}</b>的那一群`;
+  } else if (L.mode === 'ordinal') {
+    $('task').innerHTML = `${DIRNAME[R.dir || 'lr']} <b>${R.pos}</b> 只${KINDS[R.kind].name}`;
+  } else {
+    $('task').innerHTML = `收集 <b>${R.target}</b> 只${KINDS[R.kind].name} <span style="font-size:20px">(<b id="pk">0</b>/${R.target})</span>`;
+  }
+  clearWorld();
+  ({ find: layoutFind, collect: layoutCollect, compare: layoutCompare, ordinal: layoutOrdinal }[L.mode] || layoutFind)(R);
+  playerX = 0; updateCamera();
+}
+function updatePicked() {
+  const L = GAME.levels[state.lv], R = L.rounds[state.rd];
+  const el = $('pk'); if (el) el.textContent = state.picked;
+  $('done').style.display = (L.mode === 'collect' && state.picked > 0) ? 'block' : 'none';
+}
+
+function judgeFind(i) {
+  const L = GAME.levels[state.lv], R = L.rounds[state.rd], g = state.groups[i];
+  if (g.userData.n !== R.target) { toast('💡 再数一数～', '#ffd86b'); g.userData.shake = 1; return; }
+  state.locked = true;
+  toast('✅ 找对啦!', '#8ef2b0');
+  state.boxes += Math.floor(R.target / 10); $('bxcount').textContent = state.boxes;
+  const list = $('bxlist'); list.innerHTML = '';
+  for (let k = 0; k < Math.min(state.boxes, 24); k++) list.insertAdjacentHTML('beforeend', '<div class="bx"></div>');
+  addFound(g.userData.kind);
+  g.userData.collect = 1;
+  const t = R.target, tens = Math.floor(t / 10), ones = t % 10;
+  setTimeout(() => showCard('✅ 找对啦!',
+    t < 11 ? `这一群正好 <b>${t}</b> 只${KINDS[g.userData.kind].name}。`
+           : `<b>${tens}</b> 盒(每盒 10 只)再加 <b>${ones}</b> 只零头 = <b>${t}</b><br>${tens} 个十和 ${ones} 个一。`,
+    [{ t: '继续 →', f: () => { hideCard(); nextRound(); } }]), 700);
+}
+
+function judgeCompare(i) {
+  const L = GAME.levels[state.lv], R = L.rounds[state.rd];
+  const ns = R.groups.map(g => g.n);
+  const best = R.want === 'more' ? Math.max(...ns) : Math.min(...ns);
+  if (state.groups[i].userData.n !== best) {
+    toast(`💡 再数数看,哪群${R.want === 'more' ? '多' : '少'}?`, '#ffd86b');
+    state.groups[i].userData.shake = 1; return;
+  }
+  state.locked = true;
+  toast('✅ 比对啦!', '#8ef2b0');
+  addFound(state.groups[i].userData.kind);
+  const detail = R.groups.map((g, k) => `${g.n}只`).join(' 、 ');
+  setTimeout(() => showCard('✅ 比对啦!',
+    `这几群分别是 ${detail}。<br>${R.want === 'more' ? '最多' : '最少'}的是 <b>${best}</b> 只。`,
+    [{ t: '继续 →', f: () => { hideCard(); nextRound(); } }]), 700);
+}
+function judgeOrdinal(i) {
+  const L = GAME.levels[state.lv], R = L.rounds[state.rd];
+  if (i !== R.pos - 1) {
+    toast(i < R.pos - 1 ? `💡 数少了,再往后数数` : `💡 数多了,再往前数数`, '#ffd86b');
+    state.targets[i].userData.shake = 1; return;
+  }
+  state.locked = true;
+  toast('✅ 找对啦!', '#8ef2b0');
+  addFound(R.kind);
+  state.targets.forEach((p, k) => { if (k <= i) p.userData.collected = 1; });
+  setTimeout(() => showCard('✅ 找对啦!',
+    `${DIRNAME[R.dir || 'lr']},第 <b>${R.pos}</b> 只就是这一只。<br>「第几」是排队的位置,不是一共有几个哦。`,
+    [{ t: '继续 →', f: () => { hideCard(); nextRound(); } }]), 700);
+}
+function pickOne(i) {
+  if (state.locked) return;
+  const L = GAME.levels[state.lv], R = L.rounds[state.rd], p = state.targets[i];
+  if (p.userData.gone) return;
+  if (p.userData.kind !== R.kind) {
+    toast(`这不是${KINDS[R.kind].name}哦`, '#ffd86b');
+    p.userData.shake = 1; return;
+  }
+  p.userData.gone = 1; state.picked++; updatePicked();
+  addFound(p.userData.kind);
+  if (state.picked === R.target) toast('收够啦!点「收好了」', '#8ef2b0');
+}
+function finishCollect() {
+  const L = GAME.levels[state.lv], R = L.rounds[state.rd];
+  if (state.picked === R.target) {
+    state.locked = true;
+    state.boxes += Math.floor(R.target / 10); $('bxcount').textContent = state.boxes;
+    showCard('✅ 刚刚好!', `正好收了 <b>${R.target}</b> 只${KINDS[R.kind].name}。`,
+      [{ t: '继续 →', f: () => { hideCard(); nextRound(); } }]);
+  } else {
+    toast(state.picked < R.target ? `还差 ${R.target - state.picked} 只` : `多了 ${state.picked - R.target} 只`, '#ffd86b');
+  }
+}
+
+function nextRound() {
+  const L = GAME.levels[state.lv];
+  state.rd++;
+  if (state.rd >= L.rounds.length) {
+    progress[L.id] = 1;
+    localStorage.setItem(PROG_KEY, JSON.stringify(progress));
+    state.rd = 0; state.lv++;
+    if (state.lv >= GAME.levels.length) {
+      localStorage.setItem('haidi_album', JSON.stringify(found));
+      return showCard('🎉 全部通关!', `你收集了 <b>${state.boxes}</b> 个小盒子和 <b>${Object.keys(found).length}</b> 种海洋生物。`,
+        [{ t: '📖 图鉴', f: () => { hideCard(); openAlbum(); } },
+         { t: '☰ 选关', f: () => { hideCard(); renderLevelSel(); $('levelSel').classList.add('show'); } },
+         { t: '再玩一次', f: () => { hideCard(); startLevel(0); } }]);
+    }
+    const N = GAME.levels[state.lv];
+    return showCard(`进入 ${N.name} · ${N.range}`, N.tip, [{ t: '出发 🌊', f: () => { hideCard(); renderRound(); } }]);
+  }
+  renderRound();
+}
+
+/* ===================== 图鉴 ===================== */
+function renderAlbum() {
+  $('albumN').textContent = Object.keys(found).length;
+  $('albumT').textContent = Object.keys(KINDS).length;
+  $('albumGrid').innerHTML = Object.keys(KINDS).map(k => {
+    const got = found[k] || 0;
+    return `<div class="acard ${got ? '' : 'lock'}">
+      <img src="../art/card_${k}.png" alt="${KINDS[k].name}"
+           onerror="this.style.display='none';this.parentNode.style.background='#${KINDS[k].color.toString(16).padStart(6,'0')}'">
+      <div class="nm">${KINDS[k].name}</div><div class="ct">${got ? '已收集 ' + got + ' 次' : '还没遇到'}</div></div>`;
+  }).join('');
+}
+function openAlbum() { $('albumOvl').classList.add('show'); }
+$('albumBtn').onclick = openAlbum;
+$('albumClose').onclick = () => $('albumOvl').classList.remove('show');
+
+function showCard(title, html, btns) {
+  const p = $('panel'); p.querySelector('h2').innerHTML = title; p.querySelector('p').innerHTML = html;
+  const b = $('btns'); b.innerHTML = '';
+  btns.forEach(o => { const el = document.createElement('button'); el.textContent = o.t; el.onclick = o.f; b.appendChild(el); });
+  p.classList.add('show');
+}
+function hideCard() { $('panel').classList.remove('show'); }
+
+/* ===================== 相机 / 移动 ===================== */
+function updateCamera() {
+  const tan = Math.tan(camera.fov * Math.PI / 360);
+  const halfW = camZ * tan * camera.aspect;
+  const lim = Math.max(0, WORLD_W / 2 - halfW);
+  const cx = Math.max(-lim, Math.min(lim, playerX));
+  camera.position.set(cx, camY, camZ);
+  camera.lookAt(cx, lookY, 0);
+  $('bg').style.backgroundPositionX = (-cx * 3.2) + 'px';        // 背景视差
+  sub.position.set(cx, 1.5, 3.6);                                 // 潜艇跟着镜头,压低一点别挡视线
+}
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  const tan = Math.tan(camera.fov * Math.PI / 360);
+  // 既要装下高度,也要一屏看到 4 群(34 宽),取二者的较大值
+  camZ = Math.max((11.5 / 2) / tan, (30 / 2) / (tan * camera.aspect)) + 2.2;
+  updateCamera();
+}
+addEventListener('resize', resize);
+
+const KEY = { ArrowLeft: 0, ArrowRight: 0, a: 0, d: 0, A: 0, D: 0 };
+addEventListener('keydown', e => { if (e.key in KEY) { KEY[e.key] = 1; e.preventDefault(); } });
+addEventListener('keyup', e => { if (e.key in KEY) KEY[e.key] = 0; });
+const HOLD = { L: 0, R: 0 };
+[['navL', 'L'], ['navR', 'R']].forEach(([id, k]) => {
+  const el = $(id);
+  el.addEventListener('pointerdown', e => { HOLD[k] = 1; e.preventDefault(); });
+  addEventListener('pointerup', () => HOLD[k] = 0);
+});
+
+/* ===================== 交互 ===================== */
+// 点空白水面 → 潜艇游过去
+const seaPlane = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_W + 60, 40),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+seaPlane.position.z = -2; scene.add(seaPlane);
+let targetX = null;
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', ev => {
+  if (state.locked) return;
+  ptr.x = (ev.clientX / innerWidth) * 2 - 1;
+  ptr.y = -(ev.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(state.hit)[0];
+  if (!hit) {                                   // 没点到东西 → 潜艇游到点击处
+    const p = ray.intersectObject(seaPlane)[0];
+    if (p) targetX = Math.max(-WORLD_W / 2, Math.min(WORLD_W / 2, p.point.x));
+    return;
+  }
+  const u = hit.object.userData;
+  if (state.mode === 'collect' && u.pi !== undefined) pickOne(u.pi);
+  else if (state.mode === 'find' && u.gi !== undefined) judgeFind(u.gi);
+  else if (state.mode === 'compare' && u.gi !== undefined) judgeCompare(u.gi);
+  else if (state.mode === 'ordinal' && u.pi !== undefined) judgeOrdinal(u.pi);
+});
+$('done').onclick = finishCollect;
+
+/* ===================== 背景音乐(F盘 声音模板/配乐 里的曲子) ===================== */
+const bgm = new Audio('../音乐/bgm.mp3');
+bgm.loop = true; bgm.preload = 'auto'; bgm.volume = 0;
+let musicOn = true, fadeTimer = null;   // 默认开:点一下页面就开始放
+const BGM_VOL = 0.38;
+function fadeTo(target) {
+  clearInterval(fadeTimer);
+  fadeTimer = setInterval(() => {
+    const d = target - bgm.volume;
+    if (Math.abs(d) < 0.02) { bgm.volume = target; clearInterval(fadeTimer); if (target === 0) bgm.pause(); return; }
+    bgm.volume = Math.max(0, Math.min(1, bgm.volume + d * 0.18));
+  }, 60);
+}
+function startBgm() {                       // 浏览器要求用户手势才能出声,所以每次点击都试一次
+  if (!musicOn || !bgm.paused) return;
+  const pr = bgm.play();
+  if (pr && pr.catch) pr.catch(e => console.warn('[bgm] 播放被拦:', e && e.name));
+  fadeTo(BGM_VOL);
+}
+function toggleMusic() {
+  musicOn = !musicOn;
+  if (musicOn) startBgm(); else fadeTo(0);
+  $('musicBtn').textContent = musicOn ? '🔊 音乐' : '🔇 静音';
+}
+$('musicBtn').onclick = toggleMusic;
+$('musicBtn').textContent = '🔊 音乐';
+addEventListener('pointerdown', startBgm);   // 任何一次点击都尝试开声
+
+/* ===================== 渲染循环 ===================== */
+let last = performance.now();
+(function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now(), dt = Math.min((now - last) / 1000, .05); last = now;
+  const t = now / 1000;
+  const sp = 15;
+  let mv = (KEY.ArrowLeft + KEY.a + KEY.A + HOLD.L ? -1 : 0) + (KEY.ArrowRight + KEY.d + KEY.D + HOLD.R ? 1 : 0);
+  if (mv) targetX = null;                                       // 手动操作优先
+  else if (targetX !== null) { const d = targetX - playerX; mv = Math.abs(d) < .35 ? (targetX = null, 0) : Math.sign(d); }
+  if (mv && !state.locked) playerX = Math.max(-WORLD_W / 2, Math.min(WORLD_W / 2, playerX + mv * sp * dt));
+  updateCamera();
+
+  bubbles.forEach((b, i) => { b.position.y += .012 + (i % 3) * .004; if (b.position.y > 11) b.position.y = 0; });
+  // 生物漂浮
+  layers.children.forEach((o, i) => {
+    if (o.userData.baseY === undefined) return;
+    o.position.y = o.userData.baseY + Math.sin(t * 1.1 + i * .7) * .16;
+    if (o.userData.shake) { o.position.x += Math.sin(t * 40) * .12; if (--o.userData.shake <= 0) o.userData.shake = 0; }
+    if (o.userData.collect) { o.position.y += .12; o.scale.multiplyScalar(.94); }
+    if (o.userData.gone) { o.scale.multiplyScalar(.86); if (o.scale.x < .05) o.visible = false; }
+    if (o.userData.collected) { o.userData.collected++; if (o.userData.collected > 40) o.userData.collected = 0; }
+    o.children.forEach(c => { if (c.userData.spin) c.rotation.y += .01 * c.userData.spin; });
+  });
+  renderer.render(scene, camera);
+})();
+
+/* ===================== 启动 ===================== */
+resize();
+setBackdrop('../bg/bg_d.png');
+renderAlbum();
+const _tip = $('loadTip');
+const _fail = e => { _tip.className = 'err'; _tip.style.display = 'block';
+  _tip.innerHTML = '⚠ 生物加载失败<br>' + String(e && e.message || e) + '<br><span style="font-size:13px">请按 Ctrl+F5 强制刷新;若仍不行,把这段文字告诉我</span>'; };
+loadCards('../art/card_').then(r => r.missing.length ? loadGlbFallback('../模型/creatures.glb') : null).then(() => {
+  if (!Object.keys(CREATURES).length) throw new Error('一张生物卡片或模型都没载入');
+  renderRound();
+  _tip.textContent = '🐚 正在准备画面…';
+  renderer.render(scene, camera);      // 预热渲染:逼 three 把 16 张贴图上传到 GPU,
+  renderer.render(scene, camera);      // 否则开场后要卡一两秒才看得见生物
+  _tip.style.display = 'none';
+  renderLevelSel();
+  $('levelSel').classList.add('show');
+}).catch(_fail);
+</script>
+<div id="verTag">v25</div>
+</body>
+</html>

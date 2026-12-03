@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>排排队 · 几和第几</title>
+<!--
+  12 关玩法页。四类知识点：
+    A 几和第几(1-3)   B 前后(4-6)   C 左右(7-9)   D 走掉/加入(10-12)
+  排队场景与判题逻辑在 ../queue.js（游戏与课件共用）。
+  深链：?i=N 直接进第 N 关（截图验收用）
+-->
+<style>
+  :root{
+    --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --r-md:14px; --r-lg:22px; --r-pill:999px;
+    --sky-2:#2F6FB0; --accent:#F07A2B; --ok:#3FA463; --no:#E0554F; --ink:#20303d;
+    --e1:0 2px 6px rgba(40,30,18,.16); --e2:0 6px 18px rgba(40,30,18,.26);
+    --t-fast:.16s cubic-bezier(.4,0,.2,1); --t-mid:.24s cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei",system-ui,sans-serif;
+    user-select:none;color:var(--ink)}
+  /* ComfyUI 出的校园插画当远景。已镜像成"门在右"，和 3D 小人朝右走向校门一致 */
+  body{background:#BBD6EC url("../场景/校门口_门在右.png") center top / cover no-repeat}
+  #clouds{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.8;
+    background:radial-gradient(420px 120px at 16% 14%,#fff 0%,rgba(255,255,255,0) 70%),
+               radial-gradient(340px 100px at 78% 10%,#fff 0%,rgba(255,255,255,0) 70%)}
+  /* canvas 是替换元素：必须显式 width/height 100%，inset:0 撑不开它 */
+  #cv{position:fixed;top:0;left:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;z-index:2}
+
+  .hud{position:fixed;z-index:5;background:rgba(255,255,255,.94);border-radius:var(--r-pill);
+    padding:10px 20px;font-size:17px;box-shadow:var(--e1)}
+  #top{left:var(--s5);top:var(--s4);font-weight:bold;color:var(--sky-2)}
+  #top b{color:var(--accent);font-size:20px}
+  #task{left:50%;top:var(--s4);transform:translateX(-50%);font-size:20px;font-weight:bold;
+    background:rgba(255,255,255,.97);box-shadow:var(--e2);max-width:64vw;text-align:center}
+  #task b{color:var(--accent);font-size:24px}
+  #btns{right:var(--s5);top:var(--s4);display:flex;gap:var(--s2);background:none;box-shadow:none;padding:0}
+  #btns button{font-family:inherit;font-size:15px;padding:10px 20px;border-radius:var(--r-pill);
+    border:none;background:#fff;color:var(--sky-2);cursor:pointer;box-shadow:var(--e1);transition:all var(--t-fast)}
+  #btns button:hover{background:var(--sky-2);color:#fff}
+
+  #opts{position:fixed;left:50%;bottom:var(--s5);transform:translateX(-50%);z-index:5;
+    display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:center;max-width:92vw}
+  #opts button{font-family:inherit;font-size:24px;font-weight:bold;padding:14px 30px;border-radius:var(--r-pill);
+    border:none;background:#fff;color:var(--sky-2);box-shadow:var(--e2);cursor:pointer;
+    transition:all var(--t-fast);min-width:76px}
+  #opts button:hover{transform:translateY(-2px)}
+  #opts button.ok{background:var(--ok);color:#fff}
+  #opts button.no{background:var(--no);color:#fff}
+
+  #toast{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:7;font-size:26px;font-weight:bold;
+    padding:16px 40px;border-radius:var(--r-pill);background:rgba(46,58,69,.94);color:#fff;
+    box-shadow:var(--e2);opacity:0;transition:opacity var(--t-mid);pointer-events:none;white-space:nowrap}
+  #toast.ok{background:var(--ok)}
+  #toast.show{opacity:1}
+
+  .ovl{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;
+    background:rgba(20,40,60,.42);backdrop-filter:blur(3px)}
+  .ovl.show{display:flex}
+  #box{background:#fff;border-radius:var(--r-lg);padding:var(--s6);box-shadow:var(--e2);
+    max-width:min(860px,92vw);max-height:86vh;overflow:auto;text-align:center}
+  #box h2{margin:0 0 var(--s2);font-size:30px;color:var(--sky-2)}
+  #box .sub{margin:0 0 var(--s5);font-size:15px;color:#7a8b9c}
+  #grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3)}
+  .lv{font-family:inherit;position:relative;padding:var(--s4) var(--s2);border-radius:var(--r-md);
+    border:2px solid #d3e2ef;background:#f7fbff;cursor:pointer;transition:all var(--t-fast)}
+  .lv:hover{border-color:var(--sky-2);transform:translateY(-3px)}
+  .lv .no{font-size:24px;font-weight:bold;color:var(--sky-2)}
+  .lv .nm{display:block;font-size:12px;color:#7a8b9c;margin-top:4px;line-height:1.35}
+  .lv.done::after{content:'✓';position:absolute;top:6px;right:9px;color:var(--ok);font-weight:bold}
+  /* 冷加载要解析 4.3MB 的 base64 模型，这一两秒里只有天空和 HUD、一个小人都没有 ——
+     没有这个罩子，从主页点进来会以为"没进去"或者坏了。 */
+  #load{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+    background:rgba(187,214,236,.92);color:#fff;font-size:22px;letter-spacing:3px;
+    text-shadow:0 2px 10px rgba(20,50,80,.45);transition:opacity .4s}
+  #load.gone{opacity:0;visibility:hidden}
+  #hint0{position:fixed;left:4px;bottom:4px;font-size:11px;color:#900;z-index:99;background:#fff}
+</style>
+</head>
+<body>
+<div id="clouds"></div>
+<canvas id="cv"></canvas>
+
+<div class="hud" id="top">第 <b id="lv">1</b>/<b id="lvAll">12</b> 关 · 第 <b id="rd">1</b>/<b id="rdAll">3</b> 题</div>
+<div class="hud" id="task">准备开始</div>
+<div class="hud" id="btns">
+  <button id="menuBtn">☰ 选关</button>
+  <button id="musicBtn">🔊 音乐</button>
+  <button id="homeBtn">🏠 回主页</button>
+</div>
+<div id="opts"></div>
+<div id="toast"></div>
+
+<div class="ovl show" id="levelOvl"><div id="box">
+  <h2>🚸 排排队 · 几和第几</h2>
+  <p class="sub">校门口放学路队 —— 点第几个小朋友，就答第几个</p>
+  <div id="grid"></div>
+</div></div>
+<div id="load">🚸 正在搭校门口…</div>
+<div id="hint0"></div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script src="../模型/scene.glb.js"></script>
+<script src="../模型/scene.js"></script>
+<script src="../data.js"></script>
+<script src="../queue.js"></script>
+<script>
+// 错误红条必须放最前面 —— 中途抛错的话，写在后面的监听注册不上，白屏还查不出原因
+addEventListener('error', e => { document.getElementById('hint0').textContent = '⚠ ' + (e.message || e); });
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+
+/* ===================== 3D ===================== */
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearAlpha(0);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 400);
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x9a8f76, .9));
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
+sun.position.set(12, 20, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
+scene.add(sun);
+const controls = new THREE.OrbitControls(camera, cv);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.enablePan = false; controls.enableRotate = false;      // 答题时别让孩子转跑偏
+controls.minPolarAngle = .5; controls.maxPolarAngle = Math.PI * .46;
+
+const b64ToBuf = b => { const s = atob(b), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+let READY = false, PICKBOX = [];
+
+new THREE.GLTFLoader().parse(b64ToBuf(SCENE_GLB_B64), '', g => {
+  g.scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  scene.add(g.scene);
+  // 插画里已经有校门围墙，3D 的门墙树必须整批藏掉，否则同框出现两道门。
+  // 装饰件在 Blender 里打了 BGD_ 前缀，地面没打（它要留着接影子）。
+  g.scene.traverse(n => { if (n.name && n.name.indexOf('BGD_') === 0) n.visible = false; });
+  QQ.init(g.scene, SCENE_MARKS);
+  READY = true;
+  $('load').classList.add('gone');
+  renderMenu();
+  if (Q.has('i')) startLevel(Math.max(1, Math.min(12, +Q.get('i') || 1)) - 1);
+});
+
+/* 相机按人数自适应取景 —— 固定距离的话人多时队伍会横着拉出画框 */
+// PerspectiveCamera.fov 是**垂直**视角。要按水平方向取景就得乘上宽高比 ——
+// 第一版直接拿垂直的 tan 当水平用，16:9 下算出的距离远了一大截，小人小得看不清。
+const halfW = () => Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
+function camFor(pose, n) {
+  const gap = pose === 'col' ? 1.15 : 1.35;
+  const span = (n - 1) * gap + 2.2;                      // 队伍长度 + 两侧各留一个身位
+  const r = Math.max(5.5, span / (2 * halfW()) * 1.08);     // 留足边距，贴着边太难数
+  if (pose === 'col') {                                  // 纵列：站在 +x 侧，队伍横铺在屏幕上
+    controls.target.set(0, 1.15, 2.4 - (n - 1) * gap / 2);
+    camera.position.set(-r, 1.75, controls.target.z - r * .12)   // -x 侧：校门在画面右、面朝右;
+  } else {
+    // 横排必须站到 **-z 侧**。站 +z 侧会被校门和围墙整个挡住 —— 第一版 9 个人只看得见 4 个。
+    // 站 -z 侧则校门变成身后的背景，正好。
+    controls.target.set(0, 1.05, 0);
+    camera.position.set(0, 2.05, -r);
+  }
+  controls.update();
+}
+// 点击拾取用的隐形盒：每人一个，跟着 QQ 的摆位走
+function syncPick() {
+  PICKBOX.forEach(h => scene.remove(h)); PICKBOX = [];
+  QQ.state.kids.forEach(k => {
+    const bb = new THREE.Box3().setFromObject(k.g);
+    const sz = bb.getSize(new THREE.Vector3());
+    const h = new THREE.Mesh(new THREE.BoxGeometry(Math.max(sz.x, 1.0), Math.max(sz.y, 1.6), Math.max(sz.z, 1.0)),
+      new THREE.MeshBasicMaterial({ visible: false }));
+    h.position.copy(bb.getCenter(new THREE.Vector3()));
+    h.userData.i = k.i;
+    scene.add(h); PICKBOX.push(h);
+  });
+}
+
+/* ===================== 出题 =====================
+   出题逻辑在 ../queue.js 的 QQ.roundOf —— 游戏页与课件页共用同一份，
+   各存一份必然走样（改了一边忘了另一边）。这里只留个种子。 */
+const SEED = Q.has('seed') ? +Q.get('seed') : (Date.now() % 9973);
+let state = { lv: 0, rd: 0, q: null, locked: true, part: 0 };
+
+/* ===================== 渲染一题 ===================== */
+function renderRound() {
+  const q = state.q;
+  state.locked = false; state.part = 0;
+  $('lv').textContent = GAME.levels[state.lv].id;
+  $('lvAll').textContent = GAME.levels.length;
+  $('rd').textContent = state.rd + 1;
+  $('rdAll').textContent = 3;
+
+  QQ.setup(q.n, q.pose, QQ.mulberry(SEED + GAME.levels[state.lv].id * 100 + state.rd));
+  if (q.names) QQ.labels(true);
+  camFor(q.pose, q.n); syncPick();
+
+  // 题干里的 TA 占位换成真名 —— 名字要等 QQ.setup 之后才定得下来。
+  // 别再按 mode 分支各写一套：以前 between 会被 before 那套整个覆盖，
+  // 紧接着的 .match() 拿到 null 直接抛，renderRound 半路中断、题干停在"选一关开始"。
+  if (q.pickIdx !== undefined) {
+    const who = QQ.state.kids[q.pickIdx].name;
+    q.tip = q.tip.replace(/TA/g, who);
+    q.say = q.say.replace(/TA/g, who);
+  }
+  $('task').innerHTML = q.tip;
+
+  // 走掉 / 插入：先把动画演完再让作答
+  const fin = () => {
+    $('opts').innerHTML = q.ans.kind === 'num' ? numberButtons(q.ans.v, q.n) : '';
+    state.locked = false;
+  };
+  if (q.leaveAt !== undefined) { state.locked = true; QQ.leave(q.leaveAt, () => { syncPick(); fin(); }); }
+  else if (q.insertAt !== undefined) { state.locked = true; QQ.insert(q.insertAt, () => { syncPick(); fin(); }); }
+  else fin();
+}
+
+function numberButtons(ans, n) {
+  const set = new Set([ans, ans - 1, ans + 1, ans + 2].filter(v => v >= 1 && v <= n + 2));
+  return [...set].sort((a, b) => a - b).map(v => `<button data-v="${v}">${v} 个</button>`).join('');
+}
+
+/* ===================== 判题 ===================== */
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.className = (ok ? 'ok ' : '') + 'show';
+  clearTimeout(t._t); t._t = setTimeout(() => t.className = ok ? 'ok' : '', 1500);
+}
+
+function judge(ok) {
+  if (state.locked) return;
+  const q = state.q;
+  if (ok && q.then && state.part === 0) {           // 「几和第几」两问式：第一问过了接着问第二问
+    state.part = 1; toast('✅ 对啦！', true);
+    const t2 = q.then; q.tip = t2.tip; q.ans = t2.ans;
+    setTimeout(() => { $('task').innerHTML = q.tip;
+      $('opts').innerHTML = q.ans.kind === 'num' ? numberButtons(q.ans.v, q.n) : ''; }, 900);
+    return;
+  }
+  if (ok) {
+    state.locked = true; toast('🎉 答对啦！', true);
+    setTimeout(() => {
+      if (state.rd < 2) { state.rd++; state.q = QQ.roundOf(state.lv, state.rd, SEED); renderRound(); }
+      else { progress[GAME.levels[state.lv].id] = 1;
+        localStorage.setItem('pp_progress', JSON.stringify(progress));
+        renderMenu(true); }
+    }, 1300);
+  } else {
+    toast('💡 再数一数～');
+    setTimeout(() => { state.locked = false; }, 900);
+  }
+}
+
+/* ===================== 点击 ===================== */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pickAt(e) {
+  const r = cv.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  return ray.intersectObjects(PICKBOX)[0];
+}
+cv.addEventListener('pointerup', e => {
+  if (!READY || state.locked || !state.q || state.q.ans.kind !== 'point') return;
+  const hit = pickAt(e);
+  if (hit) judge(hit.object.userData.i === state.q.ans.i);
+});
+$('opts').onclick = e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b || state.locked || !state.q || state.q.ans.kind !== 'num') return;
+  const v = +b.dataset.v, ok = v === state.q.ans.v;
+  b.classList.add(ok ? 'ok' : 'no');
+  judge(ok);
+};
+
+/* ===================== 关卡流程 ===================== */
+const progress = JSON.parse(localStorage.getItem('pp_progress') || '{}');
+
+function renderMenu(finished) {
+  $('grid').innerHTML = GAME.levels.map((L, i) =>
+    `<button class="lv ${progress[L.id] ? 'done' : ''}" data-i="${i}">
+       <span class="no">${L.id}</span><span class="nm">${L.tip.split('：')[0]}</span></button>`).join('');
+  $('levelOvl').classList.add('show');
+  $('task').textContent = finished ? '🎉 这关过啦！' : '选一关开始';
+  $('opts').innerHTML = '';
+}
+$('grid').onclick = e => {
+  const b = e.target.closest('.lv'); if (!b) return;
+  startLevel(+b.dataset.i);
+};
+function startLevel(i) {
+  state.lv = i; state.rd = 0;
+  state.q = QQ.roundOf(i, 0, SEED);
+  $('levelOvl').classList.remove('show');
+  renderRound();
+}
+$('menuBtn').onclick = () => renderMenu();
+$('homeBtn').onclick = () => { location.href = 'home.html'; };
+
+/* ===================== 自适应 ===================== */
+function fit() {
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', () => { fit(); if (state.q) camFor(state.q.pose, state.q.n); });
+fit();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+/* ===================== 配乐 =====================
+   浏览器要求先有用户手势才允许出声，所以第一次点击页面的任意位置才启动。
+   断点续听：静音状态存 localStorage，重开还是静音。 */
+const bgm = new Audio('../音乐/bgm_游戏.mp3');
+bgm.loop = true; bgm.preload = 'auto'; bgm.volume = 0;
+const BGM_VOL = 0.30;
+let musicOn = localStorage.getItem('pp_music') !== '0', fadeTimer = null;
+function fadeTo(target) {
+  clearInterval(fadeTimer);
+  fadeTimer = setInterval(() => {
+    const d = target - bgm.volume;
+    if (Math.abs(d) < .02) { bgm.volume = Math.max(0, Math.min(1, target));
+      clearInterval(fadeTimer); if (target === 0) bgm.pause(); return; }
+    bgm.volume = Math.max(0, Math.min(1, bgm.volume + d * .18));
+  }, 60);
+}
+function startBgm() {                    // 每次点击都试一次：第一次点击前浏览器不让出声
+  if (!musicOn || !bgm.paused) return;
+  const pr = bgm.play();
+  if (pr && pr.catch) pr.catch(() => {});
+  fadeTo(BGM_VOL);
+}
+function toggleMusic() {
+  musicOn = !musicOn;
+  localStorage.setItem('pp_music', musicOn ? '1' : '0');
+  const b = document.getElementById('musicBtn');
+  if (b) b.textContent = musicOn ? '🔊 音乐' : '🔇 静音';
+  if (musicOn) startBgm(); else fadeTo(0);
+}
+addEventListener('pointerdown', startBgm);
+(function initMusicBtn() {
+  const b = document.getElementById('musicBtn');
+  if (b) { b.textContent = musicOn ? '🔊 音乐' : '🔇 静音'; b.onclick = e => { e.stopPropagation(); toggleMusic(); }; }
+  if (musicOn) startBgm();               // 有些浏览器允许无声自动播放，先试一把
+})();
+</script>
+</body>
+</html>

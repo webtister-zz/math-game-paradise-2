@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>山水涂色 · 一年级数学</title>
+<style>
+  :root{
+    /* 间距刻度:只用这几档,版面才整齐 */
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    /* 圆角 */
+    --r-sm:8px; --r-md:14px; --r-lg:22px; --r-pill:999px;
+    /* 投影层级 */
+    --e1:0 2px 6px rgba(20,14,8,.22); --e2:0 6px 18px rgba(20,14,8,.32); --e3:0 16px 44px rgba(10,6,2,.55);
+    /* 动效 */
+    --t-fast:.16s cubic-bezier(.4,0,.2,1); --t-mid:.24s cubic-bezier(.4,0,.2,1);
+    /* 主题色:墨 · 宣纸 · 金 · 印泥(1 主 + 1 辅 + 1 点缀) */
+    --ink:#2A231A; --ink-2:#3A2F22; --paper:#F5F0E2; --paper-2:#EDE5D2;
+    --gold:#E8C877; --gold-dim:#B79A56; --seal:#C0392B;
+    --txt:#EFE6D4; --txt-dim:rgba(239,230,212,.62);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none;overflow:hidden}
+  body{background:#0e0b08 url("../卡片2/山水底纹.png") center/cover fixed no-repeat;color:#fff;display:flex;flex-direction:column;align-items:center}
+  header{width:100%;display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);
+    background:rgba(245,240,226,.88);backdrop-filter:blur(6px);border-bottom:1px solid rgba(120,96,64,.28);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  header h1{margin:0;font-size:20px;letter-spacing:5px;color:#3A2F22;font-family:"KaiTi","楷体",serif}
+  header .tag{font-size:14px;color:#5A4A34;background:rgba(255,255,255,.5);
+    border:1px solid rgba(120,96,64,.25);padding:var(--s1) var(--s3);border-radius:var(--r-pill);
+    letter-spacing:.5px;white-space:nowrap}
+  header .bar{flex:1;height:9px;background:rgba(120,96,64,.16);border-radius:var(--r-pill);overflow:hidden;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+  header .bar i{display:block;height:100%;width:0;border-radius:var(--r-pill);transition:width var(--t-mid);
+    background:linear-gradient(90deg,var(--gold-dim),var(--gold))}
+  header button{font-family:inherit;font-size:14px;padding:var(--s2) var(--s4);border-radius:var(--r-pill);
+    border:1px solid rgba(120,96,64,.35);background:rgba(255,255,255,.45);color:#5A4A34;cursor:pointer;
+    transition:background var(--t-fast),transform var(--t-fast)}
+  header button:hover{background:rgba(232,200,119,.45);transform:translateY(-1px)}
+  main{flex:1;display:flex;min-height:0;width:100%}
+  #stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:var(--s3);gap:var(--s4)}
+  #cardWrap{display:flex;align-items:stretch;gap:var(--s3)}
+  /* 题跋栏:竖排题款 + 落款印章 */
+  #side{width:62px;display:flex;flex-direction:column;align-items:center;padding:var(--s4) var(--s2) var(--s3);
+    border-radius:6px;background:linear-gradient(180deg,#f7f2e5,#efe7d4);
+    box-shadow:var(--e3), inset 0 0 22px rgba(150,125,90,.18);
+    border:1px solid rgba(120,96,64,.35)}
+  #inscription{writing-mode:vertical-rl;font-family:"KaiTi","楷体",serif;font-size:17px;letter-spacing:5px;
+    color:#3A2F22;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+  #sideSeal{margin-top:auto;width:42px;opacity:0;transform:scale(.6);
+    transition:opacity .45s ease,transform .45s cubic-bezier(.34,1.56,.64,1)}
+  #sideSeal.on{opacity:.94;transform:scale(1)}
+  #cv{background:#fff;border-radius:var(--r-md);touch-action:none;cursor:crosshair;
+    box-shadow:var(--e3);transition:box-shadow var(--t-mid)}
+  #cv.st-cartoon{border:9px solid #2f6fb0;border-radius:var(--r-lg);background:#fff;
+    box-shadow:var(--e3), inset 0 0 0 3px rgba(255,255,255,.5)}
+  #cv.st-water{border:13px solid transparent;border-radius:var(--r-md);background:#f7f3ea;
+    border-image:linear-gradient(150deg,#b9c9d2,#8fa8b6 40%,#d6e0e6 60%,#8fa8b6) 1;
+    box-shadow:var(--e3), inset 0 0 26px rgba(140,168,182,.16)}
+  #cv.st-guohua{border:14px solid transparent;border-radius:6px;background:#f5f0e2;
+    border-image:linear-gradient(150deg,#a8814f,#6d5137 35%,#c9a86e 55%,#6d5137 75%,#a8814f) 1;
+    box-shadow:var(--e3), inset 0 0 30px rgba(140,110,70,.2)}
+  #chips{position:absolute;left:var(--s5);right:var(--s5);bottom:var(--s3);display:flex;flex-wrap:wrap;
+    gap:var(--s3);justify-content:center;pointer-events:none;
+    padding:var(--s3) var(--s4);border-radius:var(--r-lg);
+    background:linear-gradient(180deg,rgba(26,20,14,.0),rgba(26,20,14,.55));
+    }
+  #chips .tray{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-lg);
+    background:rgba(20,15,10,.72);box-shadow:var(--e2), inset 0 1px 0 rgba(255,255,255,.06)}
+  /* 颜料碟:圆形色点,数字压在中间,色名在下面 */
+  .chip{pointer-events:auto;width:64px;padding:0;border:none;background:none;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:var(--s1);touch-action:none;
+    transition:transform var(--t-fast)}
+  .chip .well{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:"KaiTi","楷体",serif;font-size:23px;font-weight:bold;color:#fff;
+    text-shadow:0 1px 3px rgba(0,0,0,.55);
+    border:2px solid rgba(255,255,255,.22);
+    box-shadow:var(--e1), inset 0 -6px 12px rgba(0,0,0,.28), inset 0 5px 10px rgba(255,255,255,.28)}
+  .chip small{font-size:12px;color:var(--txt-dim);letter-spacing:.5px;font-family:"KaiTi","楷体",serif}
+  .chip:hover{transform:translateY(-3px)}
+  .chip small{display:block;font-size:12px;font-weight:normal;opacity:.95;margin-top:0;letter-spacing:1px}
+  .chip:active{transform:translateY(-1px) scale(.97)}
+  .chip.sel{transform:translateY(-10px)}
+  .chip.sel .well{outline:3px solid var(--gold);outline-offset:3px;
+    box-shadow:var(--e2), inset 0 -6px 12px rgba(0,0,0,.28), inset 0 5px 10px rgba(255,255,255,.3)}
+  .chip.sel small{color:var(--gold)}
+  #ghost{position:fixed;z-index:60;pointer-events:none;opacity:.92;transform:translate(-50%,-50%) scale(1.15)}
+  #toast{position:absolute;top:11%;left:50%;transform:translateX(-50%);font-size:22px;font-weight:bold;
+    padding:var(--s3) var(--s5);border-radius:var(--r-pill);background:rgba(26,20,14,.92);color:var(--txt);
+    border:1px solid rgba(232,200,119,.3);box-shadow:var(--e2);opacity:0;transition:opacity var(--t-mid);
+    pointer-events:none;white-space:nowrap}
+  .ovl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,20,40,.72);z-index:9}
+  .ovl.show{display:flex}
+  #box{background:linear-gradient(160deg,#3f3325,#241d16);border:1px solid rgba(232,200,119,.22);border:2px solid rgba(255,255,255,.22);border-radius:22px;
+    padding:22px 26px;max-width:92vw;max-height:90vh;overflow:auto;box-shadow:0 18px 56px rgba(0,0,0,.55)}
+  #box h2{margin:0 0 4px;font-size:27px;color:#e8c877;text-align:center;font-family:"KaiTi","楷体",serif;letter-spacing:3px}
+  #box .sub{margin:0 0 16px;text-align:center;font-size:13px;opacity:.75}
+  .grid{display:grid;gap:12px}
+  #lvGrid{grid-template-columns:repeat(5,1fr)}
+  #cardGrid{grid-template-columns:repeat(10,1fr)}
+  .btn{background:rgba(255,255,255,.05);border:1px solid rgba(232,200,119,.22);border-radius:var(--r-md);
+    color:var(--txt);font-family:inherit;cursor:pointer;padding:var(--s4) var(--s2);text-align:center;
+    transition:background var(--t-fast),transform var(--t-fast),border-color var(--t-fast)}
+  .btn:hover{background:rgba(232,200,119,.14);border-color:var(--gold);transform:translateY(-2px)}
+  .btn .n{font-size:24px;font-weight:bold;color:var(--gold);display:block;font-family:"KaiTi","楷体",serif;line-height:1.1}
+  .btn .t{font-size:14px;display:block;margin-top:var(--s1)}
+  .btn .r{font-size:11px;color:var(--txt-dim);display:block;margin-top:2px}
+  .thumb{padding:0;border-radius:var(--r-sm);overflow:hidden;background:#fff;
+    border:2px solid rgba(255,255,255,.18);transition:transform var(--t-fast),border-color var(--t-fast)}
+  .thumb img{width:100%;display:block}
+  .thumb:hover{border-color:var(--gold);transform:translateY(-3px)}
+  .catrow{font-size:14px;color:#e8c877;margin:12px 0 5px;font-family:"KaiTi","楷体",serif;letter-spacing:1px}
+  #diffBar{display:flex;gap:10px;justify-content:center;margin:0 0 10px}
+  .dfbtn{font-family:inherit;font-size:14px;padding:var(--s2) var(--s4);border-radius:var(--r-pill);cursor:pointer;
+    color:var(--txt-dim);background:rgba(255,255,255,.05);border:1px solid rgba(232,200,119,.2);
+    transition:all var(--t-fast)}
+  .dfbtn:hover{color:var(--txt);border-color:var(--gold-dim)}
+  .dfbtn.on{background:var(--gold);color:#2A231A;border-color:var(--gold);font-weight:bold}
+  .thumb{position:relative}
+  .thumb .st{position:absolute;left:3px;bottom:3px;font-size:11px;color:#c0392b;background:rgba(255,248,235,.9);
+    border-radius:4px;padding:0 3px;letter-spacing:-1px}
+  #done{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,20,40,.75);z-index:10}
+  #done.show{display:flex}
+  #verTag{position:fixed;right:6px;bottom:4px;font-size:11px;color:rgba(255,255,255,.45);z-index:99;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>山水涂色</h1>
+  <span class="tag" id="lvTag">一年级数学</span>
+  <div class="bar"><i id="bar"></i></div>
+  <span class="tag" id="styleTag">—</span>
+  <span class="tag" id="pager"></span>
+  <button id="menuBtn">☰ 选关</button>
+  <button id="cardsBtn">🃏 换卡</button>
+</header>
+<main>
+  <div id="stage">
+    <div id="cardWrap">
+      <canvas id="cv" width="720" height="720"></canvas>
+      <div id="side">
+        <div id="inscription">山水涂色</div>
+        <img id="sideSeal" src="../卡片2/印章.png" alt="">
+      </div>
+    </div>
+    <div id="chips"></div>
+    <div id="toast"></div>
+    <div class="ovl show" id="levelOvl"><div id="box">
+      <h2>🎨 山水涂色 · 一年级上册</h2>
+      <p class="sub">选一关开始 —— 把下面的色卡拖到对应的色块上,颜色就上去了</p>
+      <div class="grid" id="lvGrid"></div>
+    </div></div>
+    <div class="ovl" id="cardOvl"><div id="box">
+      <h2 id="cardTitle"></h2>
+      <p class="sub">选一张涂色卡(人物 / 花鸟 / 建筑 / 萌宠,每类 10 张)</p>
+      <div id="diffBar"></div>
+      <div id="cardGridBox"></div>
+    </div></div>
+    <div id="done"><div id="box">
+      <h2>🎉 涂好啦!</h2>
+      <p class="sub" id="doneSub"></p>
+      <div style="text-align:center"><button class="btn" id="nextCard" style="display:inline-block;padding:12px 28px">下一张 →</button></div>
+    </div></div>
+  </div>
+</main>
+<div id="ghost"></div>
+<div id="verTag">v1</div>
+
+<script src="../卡片2/cards.json.js"></script>
+<script src="../卡片2/maps.js"></script>
+<script>
+/* ============ 色卡:数字 → 颜色(1 是红色…) ============ */
+/* 三档风格:低=卡通(明快) / 中=水彩(柔和半透) / 高=国画(传统颜料+宣纸) */
+const STYLES = {
+  1: { key:'cartoon', name:'卡通', fillAlpha:1.0, ink:'#151515', inkAlpha:1.0, paper:0,   seal:0, accent:'#2f6fb0' },
+  2: { key:'water',   name:'水彩', fillAlpha:0.62, ink:'#6a5a4a', inkAlpha:0.88, paper:.55, seal:0, accent:'#7d9aa8' },
+  3: { key:'guohua',  name:'国画', fillAlpha:0.80, ink:'#3a2f22', inkAlpha:0.96, paper:1,   seal:1, accent:'#a8814f' },
+};
+/* 每档的配色:下标 = 数字 */
+const PALS = {
+  cartoon: {
+    c: {0:'#f2f2f2',1:'#e8433a',2:'#f5920e',3:'#f6d32d',4:'#7cb342',5:'#3498db',6:'#9b59b6',7:'#ff7eb9',
+        8:'#16c2a6',9:'#a0522d',10:'#2c3e50',11:'#ff9f43',12:'#12a87a',13:'#8e44ad',14:'#e05555',
+        15:'#8bc34a',16:'#2f7fd4',17:'#d35400',18:'#8d9aa5',19:'#ffcd4d'},
+    n: {0:'白',1:'红',2:'橙',3:'黄',4:'绿',5:'蓝',6:'紫',7:'粉',8:'青',9:'棕',10:'深蓝',
+        11:'橘',12:'翠',13:'紫红',14:'朱',15:'草绿',16:'宝蓝',17:'赭',18:'灰',19:'金'}},
+  water: {
+    c: {0:'#f4f1ea',1:'#e0958c',2:'#eab77e',3:'#f0dd9b',4:'#a8cf8a',5:'#8fb4d6',6:'#b8a2cd',7:'#efb0c4',
+        8:'#8ed0c6',9:'#c2a486',10:'#8698a8',11:'#f0c08a',12:'#7fb8a4',13:'#a990bd',14:'#d98f8f',
+        15:'#a9c98a',16:'#88a8cf',17:'#cf9a72',18:'#a9b4bc',19:'#f2c98a'},
+    n: {0:'留白',1:'淡红',2:'杏',3:'鹅黄',4:'水绿',5:'湖蓝',6:'丁香',7:'藕粉',8:'青碧',9:'驼',
+        10:'灰蓝',11:'蜜',12:'碧',13:'紫藤',14:'茜',15:'柳绿',16:'天青',17:'檀',18:'苍',19:'秋香'}},
+  guohua: {
+    c: {0:'#efe7d3',1:'#c0392b',2:'#a65b3b',3:'#e3b23c',4:'#7ba05b',5:'#2f4b6e',6:'#9e2b45',7:'#d45b62',
+        8:'#3c6ea5',9:'#c88a3d',10:'#7fa86a',11:'#7fb3c8',12:'#6b4a62',13:'#c9aec4',14:'#4a5568',
+        15:'#b8a44c',16:'#2f6b54',17:'#a87b5a',18:'#57707e',19:'#e8a33d'},
+    n: {0:'蛤白',1:'朱砂',2:'赭石',3:'藤黄',4:'石绿',5:'花青',6:'胭脂',7:'曙红',8:'石青',9:'赭黄',
+        10:'汁绿',11:'天青',12:'紫檀',13:'藕荷',14:'黛',15:'秋香',16:'松绿',17:'檀色',18:'蟹壳青',19:'杏黄'}},
+};
+let COLORS = PALS.cartoon.c, CNAMES = PALS.cartoon.n;   // 切卡时按档位替换
+
+const DATA = CARDS;                                   // cards.json.js 里 const CARDS = {...}
+const SIZE = DATA.size;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const state = { lv: 0, diff: 0, tiers: null, sel: null, anim: {}, card: null, meta: null, mapData: null, rag: null,
+                filled: {}, chips: [], dragging: null, total: 0, doneCount: 0 };
+
+/* ---------- 工具 ---------- */
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.style.color = ok ? '#8ef2b0' : '#ffd86b'; t.style.opacity = 1;
+  clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 1100);
+}
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+
+/* ---------- 难度:色块越多越难;算式题里"需要真算"的越多越难 ---------- */
+/* 难度 = ① 分区(色块)数量  +  ② 计算复杂度。
+   计算复杂度按"要不要真算、要不要进位/退位"分档;数字题只看数值范围。 */
+function exprHard(t, hi) {
+  const m = /(\d+)([+-])(\d+)/.exec(t); if (!m) return 0;
+  const a = +m[1], b = +m[3], op = m[2];
+  if (b === 0 || a === 0 || a === b) return 0;            // a+0 / 0+b / a-a,不用算
+  if (hi <= 5) return 1;
+  if (hi <= 10) return (op === '+' ? a + b > 10 : a - b < 0) ? 2 : 1;
+  return op === '+' ? (a + b > 10 ? 3 : 2) : 3;            // 19 以内:进位/退位最绕
+}
+function diffScore(key, lv) {
+  const c = DATA.cards[key], L = DATA.levels[lv];
+  const nRegions = c.regions.length;                       // ① 分区数量
+  const items = c.levels[String(L.id)];
+  const calc = L.kind === 'expr'
+    ? items.reduce((s, it) => s + exprHard(it.t, L.hi), 0) / Math.max(1, items.length)   // ② 计算复杂度
+    : Math.min(2.5, L.hi / 5);                             // 数字题:数域越大越难
+  return nRegions + calc * 6;
+}
+function diffDetail(key, lv) {                             // 给卡片提示用
+  const c = DATA.cards[key], L = DATA.levels[lv];
+  const n = c.regions.length;
+  const items = c.levels[String(L.id)];
+  const calc = L.kind === 'expr'
+    ? items.reduce((s, it) => s + exprHard(it.t, L.hi), 0) / Math.max(1, items.length)
+    : 0;
+  const word = calc >= 2.2 ? '计算较难' : calc >= 1.2 ? '计算中等' : calc > 0 ? '计算简单' : '只认数字';
+  return `${n} 个色块 · ${L.kind === 'expr' ? word : '数域 ' + L.range}`;
+}
+function buildTiers() {                            // 按难度排名切三等份(按"分位值"切会因同分挤压而空档)
+  const sorted = Object.keys(DATA.cards).sort((a, b) =>
+    diffScore(a, state.lv) - diffScore(b, state.lv) || a.localeCompare(b));
+  state.tiers = {};
+  const n = sorted.length;
+  sorted.forEach((k, i) => { state.tiers[k] = i < n / 3 ? 1 : i < n * 2 / 3 ? 2 : 3; });
+}
+const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+/* ---------- 选关 / 选卡 ---------- */
+function renderLevels() {
+  $('lvGrid').innerHTML = DATA.levels.map((L, i) =>
+    `<button class="btn" data-i="${i}"><span class="n">${i + 1}</span><span class="t">${L.name}</span>
+     <span class="r">${L.range}${L.kind === 'expr' ? ' 算式' : ' 数字'}</span></button>`).join('');
+}
+$('lvGrid').onclick = e => { const b = e.target.closest('.btn'); if (b) { state.lv = +b.dataset.i; showCards(); } };
+$('menuBtn').onclick = () => { $('levelOvl').classList.add('show'); };
+$('cardsBtn').onclick = showCards;
+
+function showCards() {
+  $('levelOvl').classList.remove('show');    // 关掉选关浮层,否则会一直盖在游戏上
+  const L = DATA.levels[state.lv];
+  $('lvTag').textContent = `${L.name} · ${L.range}`;
+  $('cardTitle').textContent = `${L.name} · ${L.range}`;
+  buildTiers();
+  $('diffBar').innerHTML = [0, 1, 2, 3].map(n =>
+    `<button class="dfbtn ${state.diff === n ? 'on' : ''}" data-d="${n}">${n === 0 ? '全部难度' : starStr(n)}</button>`).join('');
+  const cats = ['人物', '花鸟', '建筑', '萌宠'];
+  $('cardGridBox').innerHTML = cats.map(cat => {
+    let items = Object.keys(DATA.cards).filter(k => k.startsWith(cat));
+    items.sort((a, b) => diffScore(a, state.lv) - diffScore(b, state.lv));   // 同类里由易到难
+    if (state.diff) items = items.filter(k => state.tiers[k] === state.diff);
+    if (!items.length) return '';
+    return `<div class="catrow">${cat} · ${items.length} 张</div>
+      <div class="grid" style="grid-template-columns:repeat(10,1fr)">` +
+      items.map(k => `<button class="thumb" data-k="${k}" title="${starStr(state.tiers[k])} · ${diffDetail(k, state.lv)}">
+        <img src="../卡片2/${k}.png" loading="lazy"><span class="st">${starStr(state.tiers[k])}</span></button>`).join('') +
+      `</div>`;
+  }).join('') || '<p class="sub">这个难度下暂时没有卡片,换一个难度试试</p>';
+  $('cardOvl').classList.add('show');
+}
+$('diffBar').onclick = e => {
+  const b = e.target.closest('.dfbtn'); if (!b) return;
+  state.diff = +b.dataset.d; showCards();
+};
+$('cardGridBox').onclick = e => {
+  const b = e.target.closest('.thumb'); if (!b) return;
+  $('cardOvl').classList.remove('show'); $('levelOvl').classList.remove('show');
+  startCard(b.dataset.k);
+};
+
+/* ---------- 开始一张卡 ---------- */
+async function startCard(key) {
+  $('levelOvl').classList.remove('show'); $('cardOvl').classList.remove('show');
+  const meta = DATA.cards[key], L = DATA.levels[state.lv];
+  const tier = (state.tiers && state.tiers[key]) || 2;
+  state.style = STYLES[tier]; state.tier = tier;
+  COLORS = PALS[state.style.key].c; CNAMES = PALS[state.style.key].n;
+  state.card = key; state.meta = meta; state.filled = {}; state.doneCount = 0;
+  state.total = meta.regions.length;
+  const items = meta.levels[String(L.id)];            // 本关给每个区域的题目
+  state.items = items;
+
+  // 线稿只画不读,可以用文件路径; 区域图要被 getImageData 读, 必须用 data URI
+  // (file:// 下图片会污染画布, getImageData 抛 SecurityError)
+  // 线稿用"透明底"版本,才能把线条染成对应风格的墨色
+  const [line, mapImg] = await Promise.all([loadImg(`../卡片2/透明/${key}.png`), loadImg(MAPS[key])]);
+  // 染墨色:透明底线稿 → source-in 上色,只染线条本身
+  const inkCv = document.createElement('canvas'); inkCv.width = inkCv.height = SIZE;
+  const ic = inkCv.getContext('2d');
+  ic.drawImage(line, 0, 0, SIZE, SIZE);
+  ic.globalCompositeOperation = 'source-in';
+  ic.fillStyle = state.style.ink; ic.fillRect(0, 0, SIZE, SIZE);
+  ic.globalCompositeOperation = 'source-over';
+  state.inkLine = inkCv;
+  // 区域图 → 像素数据(读 R 通道 = 区域号)
+  const mc = document.createElement('canvas'); mc.width = mc.height = SIZE;
+  const mx = mc.getContext('2d'); mx.drawImage(mapImg, 0, 0);
+  const md = mx.getImageData(0, 0, SIZE, SIZE).data;
+  state.rag = new Uint8Array(SIZE * SIZE);
+  const bbox = {};                                    // 区域 → 包围盒(给字号用)
+  for (let i = 0, p = 0; i < md.length; i += 4, p++) {
+    const id = md[i];
+    state.rag[p] = id;
+    if (id) {
+      const x = p % SIZE, y = (p / SIZE) | 0;
+      const b = bbox[id] || (bbox[id] = { x0: x, x1: x, y0: y, y1: y });
+      if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x;
+      if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y;
+    }
+  }
+  state.bbox = bbox;
+  // 重心可能落在区域外(L形/环形),取区域内离重心最近的像素当落点
+  const sum = {}, cnt = {};
+  for (let p = 0; p < state.rag.length; p++) {
+    const id = state.rag[p]; if (!id) continue;
+    const x = p % SIZE, y = (p / SIZE) | 0;
+    const t = sum[id] || (sum[id] = { x: 0, y: 0 }); t.x += x; t.y += y; cnt[id] = (cnt[id] || 0) + 1;
+  }
+  const cen = {};
+  for (const id in sum) cen[id] = { x: sum[id].x / cnt[id], y: sum[id].y / cnt[id] };
+  const best = {};
+  for (let p = 0; p < state.rag.length; p++) {
+    const id = state.rag[p]; if (!id) continue;
+    const x = p % SIZE, y = (p / SIZE) | 0, c = cen[id];
+    const d = (x - c.x) * (x - c.x) + (y - c.y) * (y - c.y);
+    if (!best[id] || d < best[id].d) best[id] = { d, x, y };
+  }
+  state.safe = {}; for (const id in best) state.safe[id] = { x: best[id].x, y: best[id].y };
+  state.meta.regions.forEach(r => { c: { const s2 = state.safe[r.id]; if (s2) { r.sx = s2.x; r.sy = s2.y; } else { r.sx = r.cx; r.sy = r.cy; } } });
+  state.fillCv = document.createElement('canvas'); state.fillCv.width = state.fillCv.height = SIZE;
+  // 色卡:本关用到的所有答案值
+  const vals = [...new Set(items.map(it => it.v))].sort((a, b) => a - b);
+  state.chips = vals;
+  $('chips').innerHTML = `<div class="tray">` + vals.map(v =>
+    `<div class="chip" data-v="${v}" title="${v} 号色 · ${CNAMES[v] || ''}">
+       <div class="well" style="background:${COLORS[v] || '#888'}">${v}</div>
+       <small>${CNAMES[v] || ''}</small></div>`).join('') + `</div>`;
+  state.line = inkCv;
+  cv.className = 'st-' + state.style.key;                 // 边框随风格变
+  $('inscription').textContent = `山水涂色 · ${L.name} ${L.range}`;
+  $('sideSeal').classList.remove('on');
+  $('styleTag').textContent = `${'★'.repeat(tier)}${'☆'.repeat(3 - tier)} ${state.style.name}`;
+  if (!paperImg.complete) paperImg.onload = redraw;
+  if (!sealImg.complete) sealImg.onload = redraw;
+  redraw();
+}
+
+/* ---------- 绘制 ---------- */
+const paperImg = new Image(); paperImg.src = '../卡片2/宣纸.png';
+const sealImg = new Image(); sealImg.src = '../卡片2/印章.png';
+
+function redraw() {
+  const { line, fillCv, rag, filled } = state;
+  const fctx = fillCv.getContext('2d');
+  const img = fctx.createImageData(SIZE, SIZE);
+  const d = img.data;
+  // 刚喷上的那块做"渗色"渐显(微交互)
+  const al = {};
+  for (const k in state.anim) al[k] = Math.min(1, state.anim[k]);
+  for (let p = 0; p < rag.length; p++) {
+    const rid = rag[p], c = filled[rid];
+    if (c) { const i = p * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+             d[i + 3] = Math.round(255 * (al[rid] === undefined ? 1 : al[rid])); }
+  }
+  fctx.putImageData(img, 0, 0);
+  const st = state.style || STYLES[2];
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.fillStyle = st.key === 'cartoon' ? '#ffffff' : '#f5f0e2';
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  if (st.paper && paperImg.complete && paperImg.naturalWidth) {      // 水彩/国画才铺宣纸纹
+    ctx.globalAlpha = st.paper;
+    ctx.fillStyle = ctx.createPattern(paperImg, 'repeat');
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = st.fillAlpha;                     // 卡通透涂;水彩/国画半透罩染,透出纸纹
+  ctx.drawImage(fillCv, 0, 0);
+  ctx.globalAlpha = 1;
+  // 线稿是不透明图,必须用 multiply 叠加:白处保留底色,黑线变黑。直接 drawImage 会把颜色全盖住
+  ctx.globalAlpha = st.inkAlpha;
+  ctx.drawImage(line, 0, 0, SIZE, SIZE);              // 已染好墨色的透明线稿,直接叠
+  ctx.globalAlpha = 1;
+  // 题目文字(还没涂的区域才显示)
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  state.meta.regions.forEach((r, i) => {
+    if (state.filled[r.id]) return;
+    const it = state.items[i]; if (!it) return;
+    const b = state.bbox[r.id];
+    const w = b ? (b.x1 - b.x0) : 60, h = b ? (b.y1 - b.y0) : 60;
+    const fs = Math.max(13, Math.min(34, Math.min(w / (it.t.length * .62), h * .55)));
+    ctx.font = `bold ${fs}px "Microsoft YaHei",sans-serif`;
+    ctx.lineWidth = Math.max(3, fs * .22); ctx.strokeStyle = '#fff';
+    ctx.strokeText(it.t, (r.sx ?? r.cx), (r.sy ?? r.cy));
+    ctx.fillStyle = '#1b3a57';
+    ctx.fillText(it.t, (r.sx ?? r.cx), (r.sy ?? r.cy));
+  });
+  // 题签:卡片顶部一条装裱边
+  const L2 = DATA.levels[state.lv];
+  ctx.fillStyle = st.key === 'cartoon' ? 'rgba(255,255,255,.92)' : 'rgba(240,232,214,.95)';
+  ctx.fillRect(0, 0, SIZE, 46);
+  ctx.strokeStyle = st.key === 'cartoon' ? 'rgba(47,111,176,.45)' : 'rgba(120,96,64,.55)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 46); ctx.lineTo(SIZE, 46); ctx.stroke();
+  ctx.fillStyle = st.key === 'cartoon' ? '#2f6fb0' : '#5a4a34';
+  ctx.font = st.key === 'cartoon' ? 'bold 26px "Microsoft YaHei",sans-serif' : '26px "KaiTi","楷体",serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(`${st.name} · ${L2.name} ${L2.range}`, 16, 24);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${state.doneCount}/${state.total}`, SIZE - 16, 24);
+  // 全部涂完 → 右下角落款盖印
+  if (st.seal && state.doneCount >= state.total && sealImg.complete && sealImg.naturalWidth) {
+    ctx.globalAlpha = .92;
+    ctx.drawImage(sealImg, SIZE - 108, SIZE - 108, 92, 92);
+    ctx.globalAlpha = 1;
+  }
+  const total = state.total || 1;
+  $('bar').style.width = (state.doneCount / total * 100) + '%';
+  $('pager').textContent = `${state.doneCount} / ${total} 块`;
+}
+
+/* ---------- 拖拽色卡 ---------- */
+function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+
+// 点一下色卡 = 选中(喷色用)
+$('chips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip'); if (!chip) return;
+  state.sel = +chip.dataset.v;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('sel', +c.dataset.v === state.sel));
+  const names = CNAMES[state.sel] || '';
+  toast(`已选 ${state.sel} 号色(${names}),点画面上的色块喷色`);
+});
+
+// 点画面 = 喷色(也保留拖拽:拖色卡过来同样生效)
+cv.addEventListener('pointerdown', e => {
+  if (state.locked || !state.meta) return;
+  if (state.sel === null) { toast('先在下面点一个颜色'); return; }
+  const r = cv.getBoundingClientRect();
+  spray(Math.round((e.clientX - r.left) / r.width * SIZE), Math.round((e.clientY - r.top) / r.height * SIZE), state.sel);
+});
+
+function spray(x, y, val) {
+  if (x < 0 || y < 0 || x >= SIZE || y >= SIZE) return;
+  const rid = state.rag[y * SIZE + x];
+  if (!rid) { toast('这里是黑线,点到色块里面哦'); return; }
+  const idx = state.meta.regions.findIndex(q => q.id === rid);
+  const it = state.items[idx]; if (!it) return;
+  if (state.filled[rid]) { toast('这块已经涂好了'); return; }
+  if (it.v === val) {
+    state.filled[rid] = hex2rgb(COLORS[it.v]);
+    state.doneCount++;
+    toast('✅ 喷对了!', true);
+    state.anim[rid] = 0;                       // 从透明开始"渗"进去
+    if (!state._animating) { state._animating = true; requestAnimationFrame(stepAnim); }
+    if (state.doneCount >= state.total) setTimeout(winCard, 500);
+  } else {
+    toast(`💡 这块是 ${it.t},再算算等于几?`);
+  }
+}
+
+$('chips').addEventListener('pointerdown', e => {
+  const chip = e.target.closest('.chip'); if (!chip) return;
+  e.preventDefault();
+  state.dragging = +chip.dataset.v;
+  const g = $('ghost');
+  g.innerHTML = `<div class="chip" style="background:${COLORS[state.dragging]}">${state.dragging}<small>${CNAMES[state.dragging] || ''}</small></div>`;
+  g.style.display = 'block'; moveGhost(e.clientX, e.clientY);
+  try { chip.setPointerCapture?.(e.pointerId); } catch (_) {}   // 合成事件可能抛错,别让它中断拖拽
+  const move = ev => moveGhost(ev.clientX, ev.clientY);
+  const up = ev => {
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+    g.style.display = 'none';
+    drop(ev.clientX, ev.clientY);
+    state.dragging = null;
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up);
+});
+function moveGhost(x, y) { const g = $('ghost'); g.style.left = x + 'px'; g.style.top = y + 'px'; }
+
+function drop(cx, cy) {
+  if (state.dragging === null) return;
+  const r = cv.getBoundingClientRect();
+  spray(Math.round((cx - r.left) / r.width * SIZE), Math.round((cy - r.top) / r.height * SIZE), state.dragging);
+}
+
+function stepAnim() {
+  let more = false;
+  for (const k in state.anim) { state.anim[k] += 0.09; if (state.anim[k] >= 1) delete state.anim[k]; else more = true; }
+  redraw();
+  state._animating = more;
+  if (more) requestAnimationFrame(stepAnim);
+}
+
+/* ---------- 完成 ---------- */
+function winCard() {
+  $('doneSub').textContent = `这张卡全部涂好啦 —— ${state.total} 个色块`;
+  $('sideSeal').classList.add('on');            // 落款盖印
+  $('done').classList.add('show');
+}
+$('nextCard').onclick = () => {
+  $('done').classList.remove('show');
+  const keys = Object.keys(DATA.cards).sort();
+  const i = keys.indexOf(state.card);
+  startCard(keys[(i + 1) % keys.length]);
+};
+
+/* ---------- 初始化 ---------- */
+function fitCanvas() {
+  const stage = $('stage');
+  const avail = Math.min(stage.clientWidth - 120, stage.clientHeight - 130);
+  const s = Math.max(240, Math.min(720, avail));
+  cv.style.width = s + 'px'; cv.style.height = s + 'px';
+  $('side').style.height = s + 'px';
+}
+addEventListener('resize', fitCanvas);
+renderLevels();
+fitCanvas();
+</script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>看见每一面 · 一年级观察物体</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Microsoft YaHei",system-ui,sans-serif;color:#20303d;user-select:none}
+  body{display:flex;flex-direction:column;background:#eef4fa}
+  header{display:flex;align-items:center;gap:14px;padding:10px 20px;background:#2f6fb0;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  header h1{margin:0;font-size:20px;letter-spacing:2px}
+  header .sub{font-size:13px;opacity:.85}
+  header .bar{flex:1;height:8px;background:rgba(255,255,255,.25);border-radius:5px;overflow:hidden}
+  header .bar i{display:block;height:100%;width:0;background:#ffd56a;transition:width .3s}
+  main{flex:1;display:flex;min-height:0}
+  #stage{flex:1.15;position:relative;background:linear-gradient(#eaf3fb,#dfe9f2)}
+  #stage canvas{display:block}
+  #views{position:absolute;left:14px;top:14px;display:flex;gap:6px}
+  #views button,#hint{background:rgba(255,255,255,.85);border:1px solid #b9cfe2;color:#2f6fb0;
+    padding:6px 12px;border-radius:16px;font-size:13px;cursor:pointer;font-family:inherit}
+  #views button.on{background:#2f6fb0;color:#fff;border-color:#2f6fb0}
+  #hint{position:absolute;left:14px;bottom:12px;background:rgba(255,255,255,.7);border:none;color:#5a7188;cursor:default}
+  #panel{flex:1;padding:22px 26px;display:flex;flex-direction:column;background:#fff;box-shadow:-2px 0 10px rgba(0,0,0,.06);overflow-y:auto}
+  .kind{font-size:13px;color:#2f6fb0;background:#e5f0fa;align-self:flex-start;padding:3px 12px;border-radius:12px}
+  .secTip{font-size:13px;color:#7a8b9c;margin:8px 0 0}
+  #q{margin:12px 0 18px;font-size:20px;line-height:1.6;font-weight:bold}
+  .opt{text-align:left;font-size:17px;padding:13px 18px;margin-bottom:10px;border:2px solid #d3e2ef;
+    background:#f7fbff;border-radius:12px;cursor:pointer;font-family:inherit;transition:.15s}
+  .opt:hover{border-color:#2f6fb0;transform:translateX(3px)}
+  .opt.ok{background:#e6f8ec;border-color:#2f9e63;color:#1d7a48;font-weight:bold}
+  .opt.no{background:#fdeceb;border-color:#e05c5c;color:#b53c3c}
+  .opt[disabled]{cursor:default;transform:none}
+  #res{display:none;margin-top:6px;padding:14px 16px;border-radius:12px;background:#fff8e0;border-left:5px solid #ffd56a;font-size:16px;line-height:1.6}
+  #next{display:none;margin-top:16px;align-self:flex-end;background:#2f9e63;color:#fff;border:none;
+    padding:11px 30px;border-radius:24px;font-size:17px;cursor:pointer;font-family:inherit}
+  #cover,#end{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+  #cover h2{font-size:40px;margin:0;letter-spacing:6px;color:#2f6fb0}
+  #cover p{margin:0;color:#7a8b9c}
+  #go{background:#2f6fb0;color:#fff;border:none;padding:13px 46px;border-radius:28px;font-size:19px;cursor:pointer;font-family:inherit}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>看见每一面</h1><span class="sub">一年级 · 观察物体</span>
+  <div class="bar"><i id="bar"></i></div>
+  <span class="sub" id="pager"></span>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="views">
+      <button data-v="front" class="on">正面</button>
+      <button data-v="left">左面</button>
+      <button data-v="top">上面</button>
+    </div>
+    <button id="hint">按住拖动,把物体转一转 👆</button>
+  </div>
+  <div id="panel">
+    <div id="cover">
+      <h2>看见每一面</h2>
+      <p id="coverSub"></p>
+      <button id="go">开始上课</button>
+    </div>
+    <div id="quiz" class="hidden">
+      <span class="kind" id="kind"></span>
+      <p class="secTip" id="secTip"></p>
+      <p id="q"></p>
+      <div id="opts"></div>
+      <div id="res"></div>
+      <button id="next">下一题 →</button>
+    </div>
+    <div id="end" class="hidden">
+      <h2>🏆 全部完成!</h2>
+      <p>换个角度,才能看见每一面。</p>
+      <button id="go2">再玩一次</button>
+    </div>
+  </div>
+</main>
+
+<script src="lib/three.min.js"></script>
+<script src="data.js"></script>
+<script>
+/* ===================== 3D 观察器 ===================== */
+const stage = document.getElementById('stage');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, .1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;   // 高光柔性衰减,避免顶面被冲到纯白
+renderer.toneMappingExposure = 1.0;
+stage.appendChild(renderer.domElement);
+
+const world = new THREE.Group(); scene.add(world);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe0ee, .8));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(5, 9, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64),
+  new THREE.MeshStandardMaterial({ color: 0xdbe6ee, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const _G = {}, _M = {};
+const mat = (c, r = .85) => _M[c + r] || (_M[c + r] = new THREE.MeshStandardMaterial({ color: c, roughness: r }));
+const cube = s => _G['b' + s] || (_G['b' + s] = new THREE.BoxGeometry(s, s, s));
+function box(w, h, d, c, x = 0, y = 0, z = 0) {
+  const k = `B${w},${h},${d}`;
+  const geo = _G[k] || (_G[k] = new THREE.BoxGeometry(w, h, d));
+  const m = new THREE.Mesh(geo, mat(c));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
+  // 描边:相邻小正方体才分得清,学生才能数出"几个小正方形"
+  m.add(new THREE.LineSegments(
+    _G['e' + k] || (_G['e' + k] = new THREE.EdgesGeometry(geo)),
+    _M.line || (_M.line = new THREE.LineBasicMaterial({ color: 0x5c7a8c, transparent: true, opacity: .55 }))));
+  return m;
+}
+function cyl(rt, rb, h, c, x = 0, y = 0, z = 0, rx = 0) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 32), mat(c));
+  m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = m.receiveShadow = true; return m;
+}
+function ball(r, c, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), mat(c));
+  m.position.set(x, y, z); m.castShadow = true; return m;
+}
+
+/* 小正方体边长 1,堆叠时以格为单位 */
+const BLUE = 0x8fc0e8, YEL = 0xf5d76e, PNK = 0xf2a8a0, GRN = 0x9ad3a0, RED = 0xe8695f;
+function cubes(cells, c = BLUE) {
+  const g = new THREE.Group();
+  cells.forEach(([x, y, z]) => g.add(box(1, 1, 1, c, x, y + .5, z)));
+  return g;
+}
+
+/* 每个模型都以原点为中心,方便整体旋转 */
+const MODELS = {
+  cup: () => { const g = new THREE.Group(); g.add(cyl(.62, .5, 1.5, 0xa8d8e8, 0, .75)); g.add(cyl(.5, .5, .06, 0x7fc0d8, 0, .03)); return g; },
+  house: () => {
+    const g = new THREE.Group();
+    g.add(box(2, 1.4, 1.6, 0xf7e7cf, 0, .7));
+    g.add(cyl(.1, 1.5, 1.1, 0xe07a5f, 0, 1.95, 0));   // 四棱锥屋顶
+    g.children[1].rotation.x = 0;
+    g.add(box(.5, .9, .06, 0xb07a4a, 0, .45, .83));   // 正面的门
+    g.add(box(.45, .45, .06, 0x9fd8f0, -.65, 1.0, .83));
+    g.add(box(.45, .45, .06, 0x9fd8f0, .65, 1.0, .83));
+    return g;
+  },
+  trio_cube: () => { const g = new THREE.Group(); g.add(ball(.62, 0xf2a8a0, -1.6, .62)); g.add(box(1.24, 1.24, 1.24, YEL, 0, .62)); g.add(cyl(.5, .5, 1.24, 0x9fd8f0, 1.6, .62)); return g; },
+  trio_cyl: () => {
+    const g = new THREE.Group();
+    g.add(ball(.6, 0xd9e6ee, -1.7, .6)); g.add(cyl(.22, .3, .5, 0xccc, -1.7, 1.3));   // 水壶(简)
+    g.add(cyl(.5, .5, 1.3, 0x9fd8f0, 0, .65));
+    g.add(ball(.55, 0xe8695f, 1.7, .55));
+    return g;
+  },
+  row3: () => cubes([[-1, 0, 0], [0, 0, 0], [1, 0, 0]], YEL),
+  pillar4: () => cubes([[0, 0, 0], [0, 1, 0], [0, 2, 0], [0, 3, 0]], PNK),
+  box_bear: () => {
+    const g = new THREE.Group();
+    g.add(box(1.5, 2, .5, RED, 0, 1, 1.1));                       // 前面的红盒子
+    g.add(ball(.5, 0xb98a5a, 0, .5, -.3)); g.add(ball(.28, 0xb98a5a, 0, 1.1, -.3));  // 后面的小熊
+    return g;
+  },
+  box_bear_side: () => {
+    const g = new THREE.Group();
+    g.add(box(1.5, 2, .5, RED, 1.7, 1, .6));                      // 盒子挪到旁边
+    g.add(ball(.5, 0xb98a5a, -.4, .5, 0)); g.add(ball(.28, 0xb98a5a, -.4, 1.1, 0));
+    return g;
+  },
+  stack5: () => cubes([[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0]], GRN),
+};
+
+let yaw = 0, pitch = .32, tYaw = 0, tPitch = .32;
+const VIEWS = { front: [0, .28], left: [-Math.PI / 2, .28], top: [0, 1.48], iso: [-.62, .3] };
+function setView(v, instant) {
+  const [y, p] = VIEWS[v]; tYaw = y; tPitch = p;
+  if (instant) yaw = y, pitch = p;
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+}
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => setView(b.dataset.v));
+
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  drag = { x: e.clientX, y: e.clientY, yaw, pitch };
+  renderer.domElement.setPointerCapture(e.pointerId);
+  document.querySelectorAll('#views button').forEach(b => b.classList.remove('on'));
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw = tYaw = drag.yaw + (e.clientX - drag.x) * .008;
+  pitch = tPitch = Math.max(-.15, Math.min(1.55, drag.pitch + (e.clientY - drag.y) * .006));
+});
+addEventListener('pointerup', () => drag = null);
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+let camDist = 8, focus = .8;
+function showModel(name) {
+  while (world.children.length) world.remove(world.children[0]);
+  const m = MODELS[name]();
+  world.add(m);
+  const bb = new THREE.Box3().setFromObject(m);
+  const c = bb.getCenter(new THREE.Vector3());
+  m.position.x -= c.x; m.position.z -= c.z;      // 水平居中(保持贴地),转动时不会跑出画面
+  focus = c.y;                                   // 视线高度对准模型中心
+  const s = bb.getSize(new THREE.Vector3());
+  const r = Math.max(s.x, s.y, s.z) * .5;
+  camDist = r / Math.tan(camera.fov * Math.PI / 360) * 1.85;   // 按大小自动取景
+}
+(function loop() {
+  requestAnimationFrame(loop);
+  yaw += (tYaw - yaw) * .18; pitch += (tPitch - pitch) * .18;
+  camera.position.set(
+    camDist * Math.cos(pitch) * Math.sin(yaw),
+    focus + camDist * Math.sin(pitch),
+    camDist * Math.cos(pitch) * Math.cos(yaw));
+  camera.lookAt(0, focus, 0);
+  renderer.render(scene, camera);
+})();
+
+/* ===================== 播放器 ===================== */
+const $ = id => document.getElementById(id);
+const secOf = id => COURSE.sections.find(s => s.id === id);
+let idx = -1;
+
+function chime(ok) {
+  const C = new (window.AudioContext || window.webkitAudioContext)();
+  const t = C.currentTime;
+  (ok ? [880, 1174.7, 1568] : [300, 200]).forEach((f, i) => {
+    const o = C.createOscillator(), g = C.createGain();
+    o.type = ok ? 'sine' : 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(.12, t + i * .09);
+    g.gain.exponentialRampToValueAtTime(.001, t + i * .09 + .35);
+    o.connect(g); g.connect(C.destination); o.start(t + i * .09); o.stop(t + i * .09 + .36);
+  });
+}
+
+function render() {
+  $('cover').classList.toggle('hidden', idx >= 0);
+  $('end').classList.toggle('hidden', idx < COURSE.items.length);
+  $('quiz').classList.toggle('hidden', idx < 0 || idx >= COURSE.items.length);
+  $('bar').style.width = Math.max(0, (idx + 1) / COURSE.items.length * 100) + '%';
+  $('pager').textContent = idx >= 0 && idx < COURSE.items.length ? `第 ${idx + 1} / ${COURSE.items.length} 题` : '';
+  if (idx < 0 || idx >= COURSE.items.length) return;
+
+  const it = COURSE.items[idx], sec = secOf(it.sec);
+  $('kind').textContent = sec.name;
+  $('secTip').textContent = sec.tip;
+  $('q').textContent = it.q;
+  $('res').style.display = 'none'; $('next').style.display = 'none';
+  $('opts').innerHTML = '';
+  it.opts.forEach((txt, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt'; b.textContent = txt;
+    b.onclick = () => answer(i, b);
+    $('opts').appendChild(b);
+  });
+  showModel(it.model); setView(it.view, true);
+}
+
+function answer(i, btn) {
+  const it = COURSE.items[idx];
+  document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+  if (i === it.ans) {
+    btn.classList.add('ok'); chime(true);
+    $('res').innerHTML = '✅ 答对啦!<br>' + it.explain;
+  } else {
+    btn.classList.add('no'); chime(false);
+    document.querySelectorAll('.opt')[it.ans].classList.add('ok');
+    $('res').innerHTML = '💡 再看看——<br>' + it.explain;
+  }
+  $('res').style.display = 'block';
+  $('next').style.display = 'block';
+  $('next').textContent = idx === COURSE.items.length - 1 ? '完成 🎉' : '下一题 →';
+}
+
+$('coverSub').textContent = COURSE.subtitle + ' —— 拖动模型,看看每一面';
+$('go').onclick = $('go2').onclick = () => { idx = 0; render(); };
+$('next').onclick = () => { idx++; render(); };
+
+resize(); render();
+</script>
+</body>
+</html>

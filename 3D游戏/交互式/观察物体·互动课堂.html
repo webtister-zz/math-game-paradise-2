@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>观察物体 · 互动课堂</title>
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+       background:#eef3f8;color:#22313f;min-height:100vh;}
+  header{background:linear-gradient(135deg,#3d7bd9,#5aa9e6);color:#fff;padding:16px 24px;
+         box-shadow:0 2px 10px rgba(0,0,0,.12);}
+  header h1{margin:0;font-size:22px;letter-spacing:1px;}
+  header p{margin:4px 0 0;font-size:13px;opacity:.9;}
+  .tabs{display:flex;gap:10px;padding:14px 24px 0;}
+  .tabs button{border:0;border-radius:10px 10px 0 0;padding:10px 22px;font-size:16px;cursor:pointer;
+               background:#d7e3f0;color:#456;font-family:inherit;font-weight:600;}
+  .tabs button.on{background:#fff;color:#2b6cb0;}
+  main{background:#fff;margin:0 24px 24px;border-radius:0 12px 12px 12px;padding:20px;
+       box-shadow:0 4px 16px rgba(0,0,0,.06);}
+  .wrap{display:flex;gap:22px;flex-wrap:wrap;}
+  .left{flex:1;min-width:320px;}
+  .right{width:300px;}
+  img#pic{width:100%;max-width:560px;border-radius:12px;border:2px solid #dbe6f2;display:block;
+          background:#f7fafd;}
+  .dirs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;max-width:560px;}
+  .dirs button{padding:12px 0;font-size:16px;border-radius:10px;border:2px solid #cddced;
+               background:#f4f8fc;cursor:pointer;font-family:inherit;font-weight:600;color:#3a5a78;}
+  .dirs button:hover{background:#e6f0fa;}
+  .dirs button.on{background:#3d7bd9;color:#fff;border-color:#3d7bd9;}
+  .card{background:#f7fafd;border:1px solid #e0eaf4;border-radius:12px;padding:16px;}
+  .card h3{margin:0 0 10px;font-size:16px;color:#2b6cb0;}
+  .q{font-size:17px;line-height:1.6;margin-bottom:12px;}
+  .opts{display:flex;flex-direction:column;gap:8px;}
+  .opts button{padding:11px;border-radius:10px;border:2px solid #cddced;background:#fff;
+               font-size:16px;cursor:pointer;font-family:inherit;font-weight:600;color:#3a5a78;}
+  .opts button:hover{background:#eef6ff;}
+  .opts button.ok{background:#1fa971;color:#fff;border-color:#1fa971;}
+  .opts button.no{background:#e05a4a;color:#fff;border-color:#e05a4a;}
+  .score{margin-top:12px;font-size:15px;color:#456;}
+  .score b{color:#1fa971;font-size:20px;}
+  .thumb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+  .thumb img{width:100%;border-radius:8px;border:2px solid #dbe6f2;background:#fff;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<header>
+  <h1>观察物体 · 互动课堂</h1>
+  <p>同一个桌面上的物体，站在不同方向看，看到的形状是不一样的</p>
+</header>
+
+<div class="tabs">
+  <button id="tab-look" class="on">看一看</button>
+  <button id="tab-quiz">练一练</button>
+</div>
+
+<main>
+  <!-- 看一看 -->
+  <section id="look">
+    <div class="wrap">
+      <div class="left">
+        <img id="pic" src="views/正面.png" alt="视图">
+        <div class="dirs" id="dirs"></div>
+      </div>
+      <div class="right">
+        <div class="card">
+          <h3>当前视角</h3>
+          <div class="q" id="curName">从 <b>正面</b> 看</div>
+          <div style="font-size:13.5px;color:#5a7089;line-height:1.7">
+            点下面的方向按钮，或直接点缩略图，就能换一个角度看看。<br><br>
+            <b>小提示：</b>从上面看的时候，叠在下面的方块会被上面的挡住——数一数能看见几个。
+          </div>
+          <div class="thumb" id="thumb"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 练一练 -->
+  <section id="quiz" class="hidden">
+    <div class="wrap">
+      <div class="left">
+        <img id="qpic" src="views/正面.png" alt="题目图">
+      </div>
+      <div class="right">
+        <div class="card">
+          <h3>这是从哪个方向看到的？</h3>
+          <div class="q" id="qtext">看看左边的画面，选出正确的方向</div>
+          <div class="opts" id="opts"></div>
+          <div class="score">答对 <b id="right">0</b> / <span id="total">0</span> 题</div>
+          <div style="margin-top:12px"><button id="next" style="width:100%;padding:11px;border-radius:10px;
+            border:0;background:#3d7bd9;color:#fff;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit">
+            下一题 ▸</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DIRS = [
+  {k:'正面', f:'views/正面.png'},
+  {k:'后面', f:'views/后面.png'},
+  {k:'左面', f:'views/左面.png'},
+  {k:'右面', f:'views/右面.png'},
+  {k:'上面', f:'views/上面.png'},
+  {k:'下面', f:'views/下面.png'},
+];
+let cur = '正面';
+const $ = id => document.getElementById(id);
+
+// —— 看一看 ——
+const dirsBox = $('dirs');
+DIRS.forEach(d=>{
+  const b = document.createElement('button');
+  b.textContent = d.k; b.dataset.k = d.k;
+  if (d.k===cur) b.classList.add('on');
+  b.onclick = ()=> setLook(d.k);
+  dirsBox.appendChild(b);
+});
+$('thumb').innerHTML = DIRS.map(d=>`<img src="${d.f}" data-k="${d.k}" title="${d.k}">`).join('');
+$('thumb').querySelectorAll('img').forEach(im=> im.onclick = ()=> setLook(im.dataset.k));
+function setLook(k){
+  cur = k;
+  $('pic').src = DIRS.find(d=>d.k===k).f;
+  $('curName').innerHTML = '从 <b>'+k+'</b> 看';
+  dirsBox.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
+}
+
+// —— 练一练 ——
+let right=0, total=0, answer=null;
+function newQuestion(){
+  const i = Math.floor(Math.random()*DIRS.length);
+  answer = DIRS[i].k;
+  $('qpic').src = DIRS[i].f;
+  // 3个选项：正确答案 + 2个干扰（优先选相邻面，更有迷惑性）
+  const pool = DIRS.filter(d=>d.k!==answer).map(d=>d.k).sort(()=>Math.random()-0.5);
+  const opts = [answer, pool[0], pool[1]].sort(()=>Math.random()-0.5);
+  $('opts').innerHTML = '';
+  opts.forEach(k=>{
+    const b=document.createElement('button'); b.textContent = '从 '+k+' 看';
+    b.onclick = ()=>{
+      if (b.dataset.done) return;
+      [...$('opts').children].forEach(x=>x.dataset.done='1');
+      total++;
+      if (k===answer){ b.classList.add('ok'); right++; }
+      else { b.classList.add('no');
+             [...$('opts').children].find(x=>x.textContent==='从 '+answer+' 看').classList.add('ok'); }
+      $('right').textContent = right; $('total').textContent = total;
+    };
+    $('opts').appendChild(b);
+  });
+}
+$('next').onclick = newQuestion;
+
+// —— 切页 ——
+$('tab-look').onclick = ()=>{ $('look').classList.remove('hidden'); $('quiz').classList.add('hidden');
+  $('tab-look').classList.add('on'); $('tab-quiz').classList.remove('on'); };
+$('tab-quiz').onclick = ()=>{ $('quiz').classList.remove('hidden'); $('look').classList.add('hidden');
+  $('tab-quiz').classList.add('on'); $('tab-look').classList.remove('on');
+  if(!$('opts').children.length) newQuestion(); };
+</script>
+</body>
+</html>

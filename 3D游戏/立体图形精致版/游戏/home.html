@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>立体图形城堡 · 导引</title>
+<!--
+  城堡导引主页 —— 城堡本身就是目录。
+  分级用【高度】表达(不靠文字):下城5座=关卡1-5找物体 / 中塔3座=6-8照着拼 / 尖塔=9排队。
+  规范依据: skill `solid3d-design`(相机约定 r=26 phi=.60、三段出场动效、设计令牌)。
+-->
+<style>
+  :root{
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --r-sm:8px; --r-md:14px; --r-lg:22px; --r-pill:999px;
+    --e2:0 6px 18px rgba(40,30,18,.26); --e3:0 16px 44px rgba(30,20,10,.42);
+    --t-fast:.16s cubic-bezier(.4,0,.2,1); --t-mid:.24s cubic-bezier(.4,0,.2,1);
+    --wood:#C79A63; --sky:#4A90D9; --sky-2:#2F6FB0; --accent:#F07A2B;
+    --base:#F7F2E7; --ink:#2E3A45; --ink-2:#5C6B78; --ok:#3FA463;
+    --stone:#E4DDD0; --roof:#7B4B4B; --flag:#E0554F;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei",system-ui,sans-serif;user-select:none}
+  /* 天空:上深下浅的渐变 + 地平线压低,给城堡留上部负空间 */
+  #sky{position:fixed;inset:0;z-index:0;
+    background:linear-gradient(180deg,#4E86C8 0%,#8CB6DF 42%,#CFE2F0 68%,#EFE6D2 78%,#E3D9C4 100%)}
+  #clouds{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.85;
+    background:
+      radial-gradient(ellipse 22% 7% at 18% 20%,rgba(255,255,255,.92),transparent 70%),
+      radial-gradient(ellipse 16% 5% at 30% 24%,rgba(255,255,255,.8),transparent 70%),
+      radial-gradient(ellipse 26% 8% at 76% 15%,rgba(255,255,255,.9),transparent 70%),
+      radial-gradient(ellipse 14% 5% at 64% 21%,rgba(255,255,255,.75),transparent 70%)}
+  /* 注意:canvas 是替换元素,`inset:0` 撑不开它 —— 必须显式给宽高,否则永远停在默认 300×150 挤在左上角 */
+  #cv{position:fixed;top:0;left:0;width:100%;height:100%;z-index:2;display:block;touch-action:none;cursor:grab}
+  #cv.drag{cursor:grabbing}
+
+  header{position:fixed;top:var(--s5);left:50%;transform:translateX(-50%);z-index:5;text-align:center;pointer-events:none}
+  header h1{margin:0;font-family:"KaiTi","楷体",serif;font-size:44px;letter-spacing:14px;color:#fff;
+    text-shadow:0 3px 14px rgba(20,30,50,.55)}
+  header .sub{margin-top:var(--s2);font-size:16px;letter-spacing:3px;color:rgba(255,255,255,.9);
+    text-shadow:0 2px 8px rgba(20,30,50,.5)}
+
+  #tip{position:fixed;left:50%;bottom:var(--s5);transform:translateX(-50%);z-index:5;
+    background:rgba(247,242,231,.94);border-radius:var(--r-pill);padding:var(--s3) var(--s6);
+    box-shadow:var(--e2);font-size:17px;color:var(--ink);white-space:nowrap;
+    transition:opacity var(--t-mid)}
+  #tip b{color:var(--accent)}
+  #hint{position:fixed;right:var(--s5);bottom:var(--s3);z-index:5;font-size:12px;
+    color:rgba(255,255,255,.75);text-shadow:0 1px 4px rgba(0,0,0,.5)}
+  /* 互动课堂入口:给老师上课用,和城堡的"点塔楼进关卡"是两条路 */
+  #cls{position:fixed;right:var(--s5);bottom:var(--s5);z-index:5;text-decoration:none;
+    background:rgba(247,242,231,.94);border-radius:var(--r-pill);padding:var(--s2) var(--s5);
+    box-shadow:var(--e2);font-size:16px;color:var(--sky-2);transition:all var(--t-fast)}
+  #cls:hover{background:var(--sky-2);color:#fff;transform:translateY(-2px)}
+  #load{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,#4E86C8,#CFE2F0);color:#fff;font-size:19px;letter-spacing:2px;
+    transition:opacity .5s ease}
+  /* 淡出后必须真的不占画面:只写 opacity:0 的话,截图会拍到半透明的灰罩子 */
+  #load.gone{opacity:0;pointer-events:none;visibility:hidden}
+</style>
+</head>
+<body>
+<div id="sky"></div><div id="clouds"></div>
+<canvas id="cv"></canvas>
+<header>
+  <h1>立体图形城堡</h1>
+  <div class="sub">点一座塔楼,进那一关</div>
+</header>
+<div id="tip">绕城看看 —— 塔楼越<b>高</b>,关卡越靠后</div>
+<div id="hint">拖拽转视角 · 滚轮缩放 · 点塔楼进入</div>
+<a id="cls" href="课堂.html">📖 互动课堂</a>
+<div id="load">🏰 正在打开城门…</div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/GLTFLoader.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script src="../模型/castle.glb.js"></script>
+<script src="../模型/castle.js"></script>
+<script>
+/* ===================== 3D 基础 ===================== */
+const cv = document.getElementById('cv');
+const Q = new URLSearchParams(location.search);
+const SKIP = Q.has('skip');                      // ?skip=1 跳过出场动效(截图/验收用)
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearAlpha(0);                        // 透明画布,露出 CSS 天空
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 400);
+
+// 光照:暖阳光 + 天地半球光(后者补环境光遮蔽,缺了 3D 物会"飘")
+scene.add(new THREE.HemisphereLight(0xdcecff, 0x9a8f76, .85));
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
+sun.position.set(14, 22, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const d = 22;
+Object.assign(sun.shadow.camera, { left: -d, right: d, top: d, bottom: -d, near: 1, far: 80 });
+scene.add(sun);
+scene.add(new THREE.DirectionalLight(0xbcd2ea, .45).translateX(-12).translateY(8).translateZ(-10));
+
+/* 相机:按 skill 的约定 —— 城堡主页 r=26, phi=.60 */
+const controls = new THREE.OrbitControls(camera, cv);
+controls.enableDamping = true; controls.dampingFactor = .07;
+controls.minDistance = 16; controls.maxDistance = 60;
+controls.minPolarAngle = .35; controls.maxPolarAngle = Math.PI * .47;
+controls.target.set(0, 2.2, 0);             // 城堡中心(草地 26×26、塔高约 7)
+controls.autoRotate = !SKIP;                // 验收截图时定住,别让镜头转走
+controls.autoRotateSpeed = .35;
+const CAM_R = 28, CAM_PHI = .95;            // 3/4 视角:既看得见院落布局,也看得清塔的高度差
+camera.position.set(0, 2.2 + CAM_R * Math.cos(CAM_PHI), CAM_R * Math.sin(CAM_PHI));
+controls.update();
+
+function fit() {
+  renderer.setSize(cv.clientWidth || innerWidth, cv.clientHeight || innerHeight, false);
+  camera.aspect = (cv.clientWidth || innerWidth) / (cv.clientHeight || innerHeight);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+
+/* 接触阴影盘:让城堡"坐"在草地上,而不是浮着(半径要小于草地的一半,否则会飘到天上) */
+const disc = new THREE.Mesh(new THREE.CircleGeometry(9.6, 48),
+  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .07, depthWrite: false }));
+disc.rotation.x = -Math.PI / 2; disc.position.y = .02; scene.add(disc);
+
+/* ===================== 载入城堡 ===================== */
+const b64ToBuf = b => { const s = atob(b), u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+const NODES = {}, HITS = [];
+let READY = false;
+
+new THREE.GLTFLoader().parse(b64ToBuf(CASTLE_GLB_B64), '', g => {
+  const root = g.scene;
+  root.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  scene.add(root);
+  CASTLE_DATA.forEach(m => {
+    const node = root.getObjectByName(m.node);
+    if (!node) return;
+    NODES[m.node] = node;
+    // 隐形点击盒:比塔稍大一点,小朋友好点中(skill: 可点区 ≥44×44px 的 3D 对应物)
+    // 位置直接取【模型自己的包围盒中心】—— 别用 castle.js 里的坐标,
+    // 手写坐标一旦和导出的 glTF 轴向对不上,点击盒就会飘到别处去
+    const bb = new THREE.Box3().setFromObject(node);
+    const sz = bb.getSize(new THREE.Vector3());
+    const h = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.max(sz.x, 2.2), Math.max(sz.y, 2.6), Math.max(sz.z, 2.2)),
+      Q.has('hits')                              // ?hits=1 把点击盒画出来,验收对齐用
+        ? new THREE.MeshBasicMaterial({ color: 0xFF3366, wireframe: true })
+        : new THREE.MeshBasicMaterial({ visible: false }));
+    h.position.copy(bb.getCenter(new THREE.Vector3()));
+    h.userData = { node: m.node, cn: m.cn };
+    scene.add(h); HITS.push(h);
+  });
+  READY = true;
+  const ld = document.getElementById('load');
+  ld.classList.add('gone');
+  if (SKIP) ld.remove();                    // 验收截图直接摘掉,别等过渡
+  else enter();                             // 三段出场动效
+}, undefined, e => {
+  document.getElementById('load').innerHTML = '⚠ 城堡加载失败<br><span style="font-size:13px">按 Ctrl+F5 强制刷新</span>';
+});
+
+/* ===================== 三段出场动效(Entrance Choreography) =====================
+   ① 城堡由低到高升起 → ② 塔楼依次亮起 → ③ 城门开、可点。
+   分三段,不抢;用 skill 的 --t-mid 节奏。 */
+function enter() {
+  const marks = CASTLE_DATA.map(m => NODES[m.node]).filter(Boolean);
+  const t0 = performance.now();
+  const RISE = 1100, LIT = 700;
+  marks.forEach(o => { o.userData._y = o.position.y; o.position.y -= 9; o.userData._sc = 0; });
+
+  (function step() {
+    const p = Math.min(1, (performance.now() - t0) / RISE);
+    const ease = 1 - Math.pow(1 - p, 3);                 // ease-out cubic
+    marks.forEach((o, i) => {
+      o.position.y = o.userData._y - 9 * (1 - ease);
+      o.scale.setScalar(o.userData._sc === 0 ? .001 + ease : 1);
+    });
+    if (p < 1) return requestAnimationFrame(step);
+
+    // ② 依次亮起(每座比前一座晚 90ms)
+    marks.forEach((o, i) => setTimeout(() => {
+      o.traverse(n => { if (n.isMesh && n.material) {
+        n.material = n.material.clone();
+        n.material.emissive = new THREE.Color(0xffd98a);
+        n.material.emissiveIntensity = 0;
+        const s = performance.now();
+        (function glow() {
+          const q = Math.min(1, (performance.now() - s) / LIT);
+          n.material.emissiveIntensity = Math.sin(q * Math.PI) * .85;   // 亮起再落下
+          if (q < 1) requestAnimationFrame(glow);
+          else n.material.emissiveIntensity = 0;
+        })();
+      }});
+    }, i * 90));
+
+    // ③ 城门开
+    const gt = NODES['GATE'];
+    if (gt) {
+      const gs = performance.now();
+      (function open() {
+        const q = Math.min(1, (performance.now() - gs) / 900);
+        gt.position.y = -3 * q * q;
+        if (q < 1) requestAnimationFrame(open);
+      })();
+    }
+  })();
+}
+
+/* ===================== 悬停 / 点击 ===================== */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+const tipEl = document.getElementById('tip');
+const TIP0 = tipEl.innerHTML;
+let hov = null;
+const GROUPS = { GATE: '进入游戏', LV_1: '第 1 关 · 找出所有正方体', LV_2: '第 2 关 · 找出所有圆柱',
+  LV_3: '第 3 关 · 找出所有球', LV_4: '第 4 关 · 找出所有长方体', LV_5: '第 5 关 · 找出所有能滚动的',
+  LV_6: '第 6 关 · 照着拼一拼', LV_7: '第 7 关 · 照着拼一拼', LV_8: '第 8 关 · 照着拼一拼',
+  LV_9: '第 9 关 · 按提示排队' };
+
+function pick(e) {
+  const r = cv.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  return ray.intersectObjects(HITS)[0];
+}
+cv.addEventListener('pointermove', e => {
+  if (!READY) return;
+  const hit = pick(e);
+  const id = hit ? hit.object.userData.node : null;
+  if (id === hov) return;
+  hov = id;
+  cv.style.cursor = id ? 'pointer' : 'grab';
+  tipEl.innerHTML = id ? `${GROUPS[id]}${id === 'GATE' ? '' : ' —— 点它进去'}` : TIP0;
+  HITS.forEach(h => h.userData.node && NODES[h.userData.node] &&
+    NODES[h.userData.node].scale.setScalar(h.userData.node === id ? 1.06 : 1));
+});
+let dn = null;
+cv.addEventListener('pointerdown', e => { dn = { x: e.clientX, y: e.clientY, m: 0 }; controls.autoRotate = false; });
+cv.addEventListener('pointermove', e => { if (dn) { dn.m += Math.abs(e.clientX - dn.x) + Math.abs(e.clientY - dn.y); dn.x = e.clientX; dn.y = e.clientY; } });
+cv.addEventListener('pointerup', e => {
+  if (dn && dn.m < 6 && READY) {
+    const hit = pick(e);
+    if (hit) {
+      const id = hit.object.userData.node;
+      const i = id === 'GATE' ? 1 : +id.split('_')[1];
+      location.href = `index.html?i=${i}`;                  // 进对应关卡
+    }
+  }
+  dn = null;
+  setTimeout(() => { if (!dn) controls.autoRotate = !SKIP; }, 2500);
+});
+cv.addEventListener('pointerleave', () => { dn = null; });
+cv.addEventListener('wheel', () => { controls.autoRotate = false; setTimeout(() => controls.autoRotate = true, 3000); }, { passive: true });
+
+fit();
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>

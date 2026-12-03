@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>平面图形拼搭 · 双人 PK</title>
+<!--
+  三关：一 三角形 / 二 正方形 / 三 混合。每关 3 张，拼完揭晓一张真迹（风格逐关升级）。
+  左右两边**同时可操作**，同一张图示、碎片顺序不同，谁先拼完谁先揭晓。
+
+  **两种玩法**（由 data.js 的 level.kind 决定）：
+    grid 像素画 —— 6×6 格网，每格放一个同样大小的图形，吸到格子上（前两关）
+    free 自由摆放 —— 图形大小不一、可旋转、位置随意（第三关，像七巧板）
+
+  碎片与底板都是 Blender 渲的（积木/ 底板/）—— 有厚度才有"摆进去"的手感。
+-->
+<style>
+  :root{ --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+         --r-md:14px; --r-lg:22px; --r-pill:999px;
+         --p1:#2F6FB0; --p2:#E0554F; --ink:#20303d;
+         --e1:0 2px 6px rgba(40,30,18,.16); --e2:0 6px 18px rgba(40,30,18,.26);
+         --e3:0 16px 44px rgba(20,40,60,.34); }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei",system-ui,sans-serif;
+    user-select:none;color:var(--ink)}
+  body{display:flex;flex-direction:column;background:#EEF4FA}
+  header{display:flex;align-items:center;gap:var(--s4);padding:10px var(--s5);background:#2F6FB0;
+    color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:5}
+  header h1{margin:0;font-size:20px;letter-spacing:3px}
+  header .tag{font-size:14px;background:rgba(255,255,255,.2);padding:4px 14px;border-radius:var(--r-pill)}
+  header .sp{flex:1}
+  header button{font-family:inherit;font-size:14px;padding:8px 18px;border-radius:var(--r-pill);border:none;
+    background:rgba(255,255,255,.22);color:#fff;cursor:pointer}
+  header button:hover{background:rgba(255,255,255,.34)}
+
+  #refWrap{flex:none;padding:var(--s3) var(--s5) 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #refWrap .cap{font-size:15px;color:#5C6B78}
+  #ref{position:relative;width:150px;height:150px;background:#fff;border-radius:var(--r-md);
+    box-shadow:var(--e2);overflow:hidden}
+  #ref img{position:absolute;pointer-events:none}
+
+  main{flex:1;display:flex;min-height:0;padding:var(--s3) var(--s5) var(--s4);gap:var(--s4)}
+  .side{flex:1;display:flex;flex-direction:column;min-width:0;border-radius:var(--r-lg);
+    padding:var(--s3);box-shadow:var(--e2);transition:box-shadow .2s,transform .2s}
+  .side.p1{background:#EAF2FB;border:3px solid rgba(47,111,176,.28)}
+  .side.p2{background:#FDEEEC;border:3px solid rgba(224,85,79,.28)}
+  .side.win{box-shadow:0 0 0 5px #F2C14E,var(--e3);transform:scale(1.012)}
+  .side .hd{display:flex;align-items:center;gap:var(--s2);font-size:16px;font-weight:bold;margin-bottom:6px}
+  .p1 .hd{color:var(--p1)} .p2 .hd{color:var(--p2)}
+  .side .hd b{font-size:20px}
+  /* 板子做成方的：格子是方的，板子宽了就只能按高度定网格，一半宽度全空着。
+     aspect-ratio:1 + align-self:center 让它在列里保持正方形、水平居中。 */
+  .board{position:relative;flex:1;min-height:0;aspect-ratio:1;align-self:center;
+    width:auto;max-width:100%;border-radius:var(--r-md);
+    box-shadow:inset 0 0 0 2px rgba(47,111,176,.10);touch-action:none;overflow:hidden;background-size:contain;
+    background-position:center;background-repeat:no-repeat}
+  .board img.hint{position:absolute;pointer-events:none}
+  .board img.tile{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+  .board img.tile.locked{cursor:default;filter:none}
+  .tray{flex:none;margin-top:6px;height:30%;background:rgba(255,255,255,.55);border-radius:var(--r-md);
+    position:relative;overflow-x:auto;overflow-y:hidden}
+  .tray img.tile{position:absolute;cursor:grab;touch-action:none;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+  .tray .hintL{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:#9AA9B6}
+
+  #toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:20;font-size:26px;font-weight:bold;
+    padding:16px 40px;border-radius:var(--r-pill);background:rgba(46,58,69,.94);color:#fff;
+    box-shadow:var(--e2);opacity:0;transition:opacity .24s;pointer-events:none;white-space:nowrap}
+  #toast.show{opacity:1}
+  .ovl{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+    background:rgba(20,40,60,.5);backdrop-filter:blur(4px)}
+  .ovl.show{display:flex}
+  #card{background:#fff;border-radius:var(--r-lg);padding:var(--s5);box-shadow:var(--e3);
+    max-width:min(900px,92vw);max-height:92vh;overflow:auto;text-align:center}
+  #card h2{margin:0 0 6px;font-size:30px;color:#2F6FB0}
+  #card .sub{margin:0 0 var(--s4);font-size:15px;color:#7a8b9c}
+  #art{width:min(620px,74vw);border-radius:var(--r-md);box-shadow:var(--e2);display:block;margin:0 auto}
+  #card .missing{width:min(620px,74vw);height:200px;margin:0 auto;border-radius:var(--r-md);
+    background:#F2EFE6;display:flex;align-items:center;justify-content:center;color:#9AA9B6;font-size:15px;
+    border:2px dashed #d3e2ef}
+  #card .go{margin-top:var(--s4);font-family:inherit;font-size:19px;padding:13px 40px;border-radius:var(--r-pill);
+    border:none;background:#3FA463;color:#fff;cursor:pointer}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s3);margin-top:var(--s2)}
+  .lv{font-family:inherit;padding:var(--s4);border-radius:var(--r-md);border:2px solid #d3e2ef;
+    background:#f7fbff;cursor:pointer}
+  .lv:hover{border-color:#2F6FB0;transform:translateY(-3px)}
+  .lv .no{font-size:22px;font-weight:bold;color:#2F6FB0}
+  .lv .nm{display:block;font-size:12px;color:#7a8b9c;margin-top:4px}
+  #hint0{position:fixed;left:4px;bottom:4px;font-size:11px;color:#900;z-index:99;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>平面图形拼搭</h1>
+  <span class="tag" id="lvTag">第一关 · 三角形</span>
+  <span class="sp"></span>
+  <button id="menuBtn">☰ 选关</button>
+  <button id="musicBtn">🔊 音乐</button>
+</header>
+
+<div id="refWrap">
+  <div class="cap">要拼成这个样子 👇 一共 <b id="pieceN">0</b> 块</div>
+  <div id="ref"></div>
+</div>
+
+<main>
+  <div class="side p1" id="side1">
+    <div class="hd">🐯 左边 <b id="done1">0</b>/<b id="all1">0</b></div>
+    <div class="board" id="board1"></div>
+    <div class="tray" id="tray1"><span class="hintL">把图形拖上去</span></div>
+  </div>
+  <div class="side p2" id="side2">
+    <div class="hd">🐰 右边 <b id="done2">0</b>/<b id="all2">0</b></div>
+    <div class="board" id="board2"></div>
+    <div class="tray" id="tray2"><span class="hintL">把图形拖上去</span></div>
+  </div>
+</main>
+
+<div id="toast"></div>
+<div class="ovl" id="artOvl"><div id="card">
+  <h2 id="artTitle"></h2><p class="sub" id="artSub"></p>
+  <div id="artBox"></div><button class="go" id="artGo">继续 →</button>
+</div></div>
+<div class="ovl" id="menuOvl"><div id="card">
+  <h2>🚸 选一关</h2><p class="sub">每关拼完揭晓一张真迹，风格逐关升级</p>
+  <div id="grid"></div>
+</div></div>
+<div id="hint0"></div>
+
+<script src="../data.js"></script>
+<script>
+// 错误红条必须放最前面：脚本中途抛错的话，写在后面的监听根本注册不上
+addEventListener('error', e => { document.getElementById('hint0').textContent = '⚠ ' + (e.message || e); });
+const $ = id => document.getElementById(id);
+const QS = new URLSearchParams(location.search);
+const GRID = 6;
+
+// 积木图是 256px 方图、正交相机覆盖 2.6 个世界单位；各图形在图里占的跨度不同，
+// 所以「图形占 s 个单位」换算成图片宽度要乘各自系数。
+const IMG_SPAN = 2.6, SHAPE_SPAN = { tri: 2.0, sq: 2.0, circle: 1.24 };
+const imgPx = (t, s, g) => s * g * (IMG_SPAN / SHAPE_SPAN[t]);
+// 底板图覆盖的是 6 格 + 两侧各 0.55 格留白，铺到拼搭区时要按这个比例放大
+const BOARD_SPAN = GRID + 1.1;
+
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const shuffle = (arr, rnd) => {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+};
+
+let cur = null, sideS = [null, null], won = false;
+
+/* ============ 碎片清单 —— 两种玩法在这里统一 ============
+   grid: 每个目标格子就是一块（同形状同大小，只有颜色不同）
+   free: 每条 shapes 就是一块（大小/旋转各异）
+   统一成 {t,c,s,rot,x,y} 之后，下游渲染与判定就不用再分支。 */
+function piecesOf(stage) {
+  if (stage.level.kind === 'grid')
+    return stage.cells.map(c => ({ t: stage.level.shape, c: c.c, s: 1, rot: 0,
+                                   x: c.x + .5, y: c.y + .5, gx: c.x, gy: c.y }));
+  return stage.pic.shapes.map(s => ({ ...s }));
+}
+
+/* ============ 上方参考图 ============ */
+function drawRef(stage, size) {
+  const el = $('ref'); el.innerHTML = '';
+  const g = size / GRID;
+  piecesOf(stage).forEach(p => {
+    const im = document.createElement('img');
+    im.src = `../积木/${p.t}_${p.c}.png`;
+    const w = imgPx(p.t, p.s, g);
+    im.style.cssText = `width:${w}px;height:${w}px;left:${p.x * g - w / 2}px;` +
+                       `top:${p.y * g - w / 2}px;transform:rotate(${p.rot}deg)`;
+    el.appendChild(im);
+  });
+}
+
+/* ============ 一边的拼搭区 ============ */
+function buildSide(el, stage, seed) {
+  const board = el.querySelector('.board'), tray = el.querySelector('.tray');
+  const isGrid = stage.level.kind === 'grid';
+  const S = { board, tray, isGrid, stage, placed: new Set(), pieces: piecesOf(stage) };
+  board.innerHTML = ''; tray.innerHTML = '<span class="hintL">把图形拖上去</span>';
+
+  // 格子边长按**底板图的整体跨度**（6 格 + 两侧各 0.55 格留白 = 7.1）来定，
+  // 而不是按 6 撑满较短边。原因：碎片图比格子大一圈（1.3 倍，上下各溢出 15%），
+  // 按 6 撑满的话最上/最下那排碎片会超出板子被 overflow:hidden 裁掉 —— 就是"显示不全"。
+  // 按 7.1 定，板子的留白正好容下溢出，板图也刚好铺满，三者对齐。
+  const r = board.getBoundingClientRect();
+  const bw = r.width || 300, bh = r.height || 300;
+  const g = Math.min(bw, bh) / BOARD_SPAN;
+  S.g = g;
+  S.ox = (bw - GRID * g) / 2;      // 居中 6×6 网格，两侧各留 0.55 格
+  S.oy = (bh - GRID * g) / 2;
+  board.style.background = isGrid
+    ? `#fff url(../底板/底板.png) center/${(BOARD_SPAN * g).toFixed(1)}px no-repeat`
+    : '#fff';
+
+  // 落点提示：像素关是每个格子里淡淡的图形；自由关是图形本身的淡色轮廓
+  S.pieces.forEach(p => {
+    const hint = document.createElement('img');
+    hint.src = `../积木/${p.t}_${p.c}.png`;
+    hint.className = 'hint';
+    const w = imgPx(p.t, p.s, g);
+    hint.style.cssText = `width:${w}px;height:${w}px;opacity:.4;` +
+      `left:${S.ox + p.x * g - w / 2}px;top:${S.oy + p.y * g - w / 2}px;` +
+      `transform:rotate(${p.rot}deg)`;
+    board.appendChild(hint);
+  });
+
+  // 托盘：碎片打乱（两边种子不同 → 顺序不同，但都是同一套）
+  const order = shuffle(S.pieces.map((p, i) => ({ ...p, i })), mulberry(seed));
+  // 托盘高度**不在 JS 里设**：设了会让板子被压矮，而 g 是按压矮前的尺寸算的 ——
+  // 结果网格比板子还高，最下一排碎片被裁掉（自检里右下余量是负的 -73 就是这么来的）。
+  // 现在高度写死在 CSS（side 的 30%），量板子时版面已定。
+  order.forEach((p, k) => {
+    const im = document.createElement('img');
+    im.src = `../积木/${p.t}_${p.c}.png`;
+    im.className = 'tile'; im.draggable = false;
+    im.dataset.i = p.i;
+    const w = imgPx(p.t, p.s, g);
+    im.style.cssText = `width:${w}px;height:${w}px;` +
+      `left:${12 + k * (w + 10)}px;top:${Math.max(4, (tray.clientHeight - w) / 2)}px`;
+    tray.appendChild(im);
+  });
+  tray.scrollLeft = 0;
+  return S;
+}
+
+/* ============ 拖拽 + 吸附 ============
+   像素关：吸到格子上，只看「这一格该不该是这个颜色」
+   自由关：吸到这块自己的目标位置（容差放宽，一年级手不稳）
+   每个 side 各有独立的 drag —— 两边才能同时拖（触屏多指） */
+function bindDrag(S, side, onPlace) {
+  let drag = null;
+  const rect = () => S.board.getBoundingClientRect();
+
+  side.addEventListener('pointerdown', e => {
+    const im = e.target.closest('img.tile');
+    if (!im || im.classList.contains('locked')) return;
+    const r = im.getBoundingClientRect(), bb = rect();
+    drag = { im, w: r.width, dx: e.clientX - r.left, dy: e.clientY - r.top,
+             home: { parent: im.parentElement, left: im.style.left, top: im.style.top } };
+    S.board.appendChild(im);
+    im.style.left = (e.clientX - bb.left - drag.dx) + 'px';
+    im.style.top = (e.clientY - bb.top - drag.dy) + 'px';
+    im.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  side.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const bb = rect();
+    drag.im.style.left = (e.clientX - bb.left - drag.dx) + 'px';
+    drag.im.style.top = (e.clientY - bb.top - drag.dy) + 'px';
+  });
+
+  const finish = () => {
+    if (!drag) return;
+    const im = drag.im, w = drag.w, p = S.pieces[+im.dataset.i];
+    // 读 style 里记着的左上角再算中心，不重新推 clientX/Y —— 少一次换算少一处出错
+    const cx = parseFloat(im.style.left) + w / 2;
+    const cy = parseFloat(im.style.top) + w / 2;
+    let ok = false;
+
+    if (S.isGrid) {
+      // 找**最近的、还需要这个颜色的空格子**，而不是"落点落在哪个格子里"。
+      // 碎片图比格子大一圈（100px vs 77px），按落点判会让边缘附近的放置落到隔壁格 ——
+      // 孩子看着自己放的位置，东西却跑到旁边，就成了"被吸走找不到"。
+      const gx0 = (cx - S.ox) / S.g, gy0 = (cy - S.oy) / S.g;
+      let best = null, bestD = Infinity;
+      S.pieces.forEach(q => {
+        if (q.c !== p.c || S.placed.has(q.gx + ',' + q.gy)) return;
+        const d = Math.hypot(q.gx + .5 - gx0, q.gy + .5 - gy0);
+        if (d < bestD) { bestD = d; best = q; }
+      });
+      // 1.6 格之内才算数：丢得太远说明不是想放这儿，弹回托盘
+      if (best && bestD < 1.6) {
+        im.style.left = (S.ox + (best.gx + .5) * S.g - w / 2) + 'px';
+        im.style.top = (S.oy + (best.gy + .5) * S.g - w / 2) + 'px';
+        S.placed.add(best.gx + ',' + best.gy); ok = true;
+      }
+    } else {
+      const tx = S.ox + p.x * S.g, ty = S.oy + p.y * S.g;
+      if (Math.hypot(cx - tx, cy - ty) < S.g * 1.8 && !S.placed.has(p.i)) {
+        im.style.left = (tx - w / 2) + 'px'; im.style.top = (ty - w / 2) + 'px';
+        S.placed.add(p.i); ok = true;
+      }
+    }
+    if (ok) {
+      im.classList.add('locked');
+      onPlace(S.placed.size, S.pieces.length);
+    } else {
+      im.style.left = drag.home.left; im.style.top = drag.home.top;
+      if (im.parentElement !== drag.home.parent) drag.home.parent.appendChild(im);
+    }
+    drag = null;
+  };
+  side.addEventListener('pointerup', finish);
+  side.addEventListener('pointercancel', finish);
+}
+
+/* ============ 一局 ============ */
+function startStage(idx) {
+  won = false;
+  cur = { idx, ...STAGES[idx] };
+  $('lvTag').textContent = cur.level.name;
+  drawRef(cur, 150);
+
+  sideS[0] = buildSide($('side1'), cur, 101 + idx);
+  sideS[1] = buildSide($('side2'), cur, 707 + idx);
+  const n = sideS[0].pieces.length;
+  $('pieceN').textContent = n;
+  $('all1').textContent = $('all2').textContent = n;
+  $('done1').textContent = $('done2').textContent = 0;
+  $('side1').classList.remove('win'); $('side2').classList.remove('win');
+  bindDrag(sideS[0], $('side1'), k => onProgress(0, k));
+  bindDrag(sideS[1], $('side2'), k => onProgress(1, k));
+  $('menuOvl').classList.remove('show');
+}
+
+function onProgress(who, placed) {
+  $(who === 0 ? 'done1' : 'done2').textContent = placed;
+  if (placed < sideS[who].pieces.length || won) return;
+  won = true;
+  $(who === 0 ? 'side1' : 'side2').classList.add('win');
+  toast((who === 0 ? '🐯 左边' : '🐰 右边') + '先拼完啦！');
+  setTimeout(showArt, 900);
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ============ 揭晓真迹 ============ */
+function showArt() {
+  const a = cur.art;
+  $('artTitle').textContent = a.style === '全部集齐' ? '🏆 8 张真迹全部集齐！' : '🎨 揭晓真迹 · ' + a.style;
+  $('artSub').textContent = a.style === '全部集齐'
+    ? '儿童画、水彩画、油画、国画，你都收齐了。'
+    : `这是「${cur.pic.name}」的${a.style}版本 —— 和你刚拼的是同一个东西。`;
+  if (a.style === '全部集齐') {
+    $('artBox').innerHTML = '<div class="missing" style="border-style:solid;background:#FFF8E0;' +
+      'color:#B79A56">🏆 全部 8 张真迹已集齐</div>';
+  } else {
+    const file = `../真迹/${cur.pic.key}_${a.style}.png`;
+    $('artBox').innerHTML = '<div class="missing">正在打开真迹…</div>';
+    const probe = new Image();
+    probe.onload = () => { $('artBox').innerHTML = `<img id="art" src="${file}" alt="">`; };
+    probe.onerror = () => { $('artBox').innerHTML =
+      '<div class="missing">真迹还在生成中（ComfyUI 排队中）<br>' +
+      `<span style="font-size:13px">文件：${cur.pic.key}_${a.style}.png</span></div>`; };
+    probe.src = file;
+  }
+  $('artGo').textContent = cur.idx < STAGES.length - 1 ? '继续 →' : '回到选关';
+  $('artOvl').classList.add('show');
+}
+$('artGo').onclick = () => {
+  $('artOvl').classList.remove('show');
+  if (cur.idx < STAGES.length - 1) startStage(cur.idx + 1); else renderMenu();
+};
+
+/* ============ 选关 ============ */
+function renderMenu() {
+  $('grid').innerHTML = GAME.levels.map((L, i) =>
+    `<button class="lv" data-i="${i}"><span class="no">${L.id}</span>
+       <span class="nm">${L.name.split('·')[1].trim()}<br>${L.pics.length} 张图</span></button>`).join('');
+  $('menuOvl').classList.add('show');
+}
+$('grid').onclick = e => {
+  const b = e.target.closest('.lv'); if (!b) return;
+  startStage(STAGES.findIndex(s => s.lv === +b.dataset.i));
+};
+$('menuBtn').onclick = renderMenu;
+addEventListener('resize', () => { if (cur) { clearTimeout(window._rz);
+  window._rz = setTimeout(() => startStage(cur.idx), 220); } });
+
+/* 开局：?lv=N[&pic=M] 直接进，否则停在选关 */
+if (QS.has('lv')) {
+  const li = GAME.levels.findIndex(L => L.id === +QS.get('lv'));
+  const base = STAGES.findIndex(s => s.lv === li);
+  startStage(Math.max(0, base + (QS.has('pic') ? +QS.get('pic') : 0)));
+} else renderMenu();
+</script>
+</body>
+</html>

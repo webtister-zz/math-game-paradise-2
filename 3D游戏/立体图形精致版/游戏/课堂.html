@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>认识立体图形 · 互动课堂</title>
+<!--
+  互动课堂页 —— 老师上课放、小朋友自己也能玩。
+  「看一看」四种立体图形用**真 3D** 摆出来,能拖着转 —— 立体图形不转起来就白教了。
+  「练一练」三组题:认一认(3D 里点) / 数一数(数方块) / 排一排(序数)。
+  规范依据: skill `solid3d-design`(术语表 / 设计令牌 / 相机约定 / 儿童可读性底线)。
+  配音复用 配音/voice.js + 配音/audio/,台词登记在下面的 VOICE_STATIC 里。
+-->
+<style>
+  :root{
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+    --r-sm:8px; --r-md:14px; --r-lg:22px; --r-pill:999px;
+    --e1:0 2px 6px rgba(40,30,18,.16); --e2:0 6px 18px rgba(40,30,18,.26); --e3:0 16px 44px rgba(30,20,10,.42);
+    --t-fast:.16s cubic-bezier(.4,0,.2,1); --t-mid:.24s cubic-bezier(.4,0,.2,1);
+    --wood:#C79A63; --sky:#4A90D9; --sky-2:#2F6FB0; --accent:#F07A2B;
+    --base:#F7F2E7; --ink:#2E3A45; --ink-2:#5C6B78; --ok:#3FA463;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Microsoft YaHei",system-ui,sans-serif;
+    user-select:none;color:var(--ink)}
+  body{display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#8CB6DF 0%,#CFE2F0 34%,#EFE6D2 55%,#E9DEC6 100%)}
+
+  header{display:flex;align-items:center;gap:var(--s4);padding:var(--s3) var(--s5);
+    background:rgba(247,242,231,.94);box-shadow:var(--e2);z-index:3}
+  header h1{margin:0;font-family:"KaiTi","楷体",serif;font-size:26px;letter-spacing:6px;color:var(--sky-2)}
+  header .sub{font-size:14px;color:var(--ink-2);flex:1}
+  header button{font-family:inherit;font-size:14px;padding:var(--s2) var(--s4);border-radius:var(--r-pill);
+    border:1px solid rgba(47,111,176,.3);background:#fff;color:var(--sky-2);cursor:pointer;transition:all var(--t-fast)}
+  header button:hover{background:var(--sky-2);color:#fff}
+
+  nav{display:flex;gap:var(--s2);padding:var(--s4) var(--s5) 0;z-index:3}
+  nav button{font-family:inherit;font-size:18px;font-weight:bold;padding:var(--s3) var(--s6);
+    border:none;border-bottom:none;border-radius:var(--r-md) var(--r-md) 0 0;cursor:pointer;
+    background:rgba(247,242,231,.55);color:var(--ink-2);transition:all var(--t-fast)}
+  nav button.on{background:var(--base);color:var(--sky-2);box-shadow:var(--e2)}
+
+  main{position:relative;z-index:2;flex:1;min-height:0;margin:0 var(--s5) var(--s5);
+    background:var(--base);border-radius:0 var(--r-lg) var(--r-lg) var(--r-lg);
+    box-shadow:var(--e3);overflow:hidden}
+  /* section 铺满 main 又排在 canvas 之后,默认会把 canvas 的指针事件**全吞掉** ——
+     「看一看」拖不动、练一练「认一认 / 排一排」点不中,根因都在这。
+     所以 section 自身放行指针,**只有真按钮接管**;知识卡/题面/计分/提示都是纯展示,
+     也一并放行,这样小朋友在哪儿按下去都能拖动旋转。 */
+  section{position:absolute;inset:0;display:none;pointer-events:none}
+  section.on{display:block}
+  #pick button,#opts button{pointer-events:auto}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+
+  /* 右侧知识卡(看一看) */
+  #card{position:absolute;right:var(--s5);top:var(--s5);width:330px;background:rgba(255,255,255,.96);
+    border-radius:var(--r-lg);padding:var(--s5);box-shadow:var(--e2);transition:all var(--t-mid)}
+  #card h2{margin:0 0 var(--s2);font-size:30px;color:var(--sky-2);letter-spacing:3px}
+  #card .feat{font-size:18px;line-height:1.7;color:var(--ink);margin-bottom:var(--s3)}
+  #card .feat b{color:var(--accent)}
+  #card .life{font-size:15px;line-height:1.7;color:var(--ink-2);border-top:1px dashed rgba(47,111,176,.3);
+    padding-top:var(--s3)}
+  #pick{position:absolute;left:var(--s5);bottom:var(--s5);display:flex;gap:var(--s3);flex-wrap:wrap}
+  #pick button{font-family:inherit;font-size:19px;font-weight:bold;padding:var(--s3) var(--s6);
+    border-radius:var(--r-pill);border:2px solid rgba(47,111,176,.25);background:#fff;color:var(--sky-2);
+    cursor:pointer;box-shadow:var(--e1);transition:all var(--t-fast)}
+  #pick button:hover{transform:translateY(-2px);box-shadow:var(--e2)}
+  #pick button.on{background:var(--sky-2);color:#fff;border-color:var(--sky-2)}
+  #turn{position:absolute;left:var(--s5);top:var(--s5);font-size:14px;color:var(--ink-2);
+    background:rgba(255,255,255,.85);border-radius:var(--r-pill);padding:var(--s2) var(--s4)}
+
+  /* 题目条(练一练) */
+  #qbar{position:absolute;left:50%;top:var(--s5);transform:translateX(-50%);z-index:4;max-width:92%;
+    background:rgba(255,255,255,.97);border-radius:var(--r-lg);padding:var(--s3) var(--s6);
+    box-shadow:var(--e2);font-size:22px;font-weight:bold;text-align:center;white-space:nowrap}
+  #qbar .tag{font-size:15px;color:var(--ink-2);font-weight:normal;margin-right:var(--s3)}
+  #opts{position:absolute;left:50%;bottom:var(--s5);transform:translateX(-50%);z-index:4;
+    display:flex;gap:var(--s3);flex-wrap:wrap;justify-content:center;max-width:92vw}
+  #opts button{font-family:inherit;font-size:20px;font-weight:bold;padding:var(--s3) var(--s6);
+    border-radius:var(--r-pill);border:none;background:#fff;color:var(--sky-2);box-shadow:var(--e1);
+    cursor:pointer;transition:all var(--t-fast);min-width:78px}
+  #opts button:hover{transform:translateY(-2px);box-shadow:var(--e2)}
+  #opts button.ok{background:var(--ok);color:#fff}
+  #opts button.no{background:#E0554F;color:#fff}
+  #score{position:absolute;right:var(--s5);top:var(--s5);z-index:4;background:rgba(255,255,255,.95);
+    border-radius:var(--r-md);padding:var(--s3) var(--s4);box-shadow:var(--e1);font-size:15px;color:var(--ink-2)}
+  #score b{color:var(--ok);font-size:20px}
+
+  #toast{position:absolute;left:50%;top:38%;transform:translateX(-50%);z-index:6;font-size:24px;
+    font-weight:bold;padding:var(--s3) var(--s6);border-radius:var(--r-pill);background:rgba(46,58,69,.94);
+    color:#fff;box-shadow:var(--e2);opacity:0;transition:opacity var(--t-mid);pointer-events:none;white-space:nowrap}
+  #toast.ok{background:var(--ok)}
+  #hint0{position:fixed;left:4px;bottom:4px;font-size:11px;color:#900;z-index:99;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>认识立体图形</h1>
+  <span class="sub">拖一拖，把图形转起来看看</span>
+  <button id="muteBtn">🔊 声音</button>
+  <button id="backBtn">🏰 回城堡</button>
+</header>
+
+<nav>
+  <button id="tab-look" class="on">看一看</button>
+  <button id="tab-quiz">练一练</button>
+</nav>
+
+<main>
+  <canvas id="cv"></canvas>
+
+  <section id="look" class="on">
+    <div id="turn">按住拖动可以转 · 滚轮缩放</div>
+    <div id="card">
+      <h2 id="cName"></h2>
+      <div class="feat" id="cFeat"></div>
+      <div class="life" id="cLife"></div>
+    </div>
+    <div id="pick"></div>
+  </section>
+
+  <section id="quiz">
+    <div id="qbar"></div>
+    <div id="score">答对 <b id="sOk">0</b> / <span id="sAll">0</span></div>
+    <div id="opts"></div>
+  </section>
+
+  <div id="toast"></div>
+</main>
+<div id="hint0"></div>
+
+<script src="../lib/three.min.js"></script>
+<script src="../lib/OrbitControls.js"></script>
+<script src="../lib/RoundedBoxGeometry.js"></script>
+<script src="../配音/voice.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// 出错就在左下角红条显示(没报错时是空的,看不见)。**必须放在脚本最前面** ——
+// 脚本中途抛错的话,写在后面的监听根本注册不上,页面白屏还查不出原因
+addEventListener('error', e => { $('hint0').textContent = '⚠ ' + (e.message || e); });
+// 出错就在左下角红条显示(没报错时是空的,看不见) —— 必须放在最前面,
+// 脚本中途抛错的话,写在后面的监听根本注册不上,页面白屏还查不出原因
+/* ===================== 配音(和游戏同一套) ===================== */
+const VOICE = (typeof VOICE_FILES === 'undefined') ? {} : VOICE_FILES;
+let MUTED = localStorage.getItem('liti2_mute') === '1';
+let _q = [], _busy = false, _cur = null;
+function _next() {
+  if (_busy) return;
+  const t = _q.shift();
+  if (t === undefined) return;
+  const f = VOICE[t];
+  if (!f) return _next();
+  _busy = true;
+  _cur = new Audio('../配音/audio/' + f);
+  _cur.onended = _cur.onerror = () => { _busy = false; _next(); };
+  _cur.play().catch(() => { _busy = false; });
+}
+function say(text, cut) {
+  if (MUTED || !text) return;
+  if (cut) { _q.length = 0; if (_cur) { _cur.pause(); _cur = null; } _busy = false; }
+  _q.push(text); _next();
+}
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.className = ok ? 'ok' : '';
+  t.style.opacity = 1; clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 1500);
+}
+
+/* ===================== 四种立体图形(术语按 skill 的术语表) ===================== */
+const SHAPES = {
+  cube:     { name:'正方体', color:0xF2C14E,
+              feat:'6 个面，<b>每个面都一样大</b>',
+              life:'骰子、魔方、方糖、小积木',
+              say:'正方体，六个面一样大',
+              geo:() => new THREE.RoundedBoxGeometry(1.7, 1.7, 1.7, 3, .08) },
+  cuboid:   { name:'长方体', color:0x6FB1E0,
+              feat:'6 个面，<b>对面一样大</b>',
+              life:'牙膏盒、书本、冰箱、纸箱',
+              say:'长方体，六个面，对面一样大',
+              geo:() => new THREE.RoundedBoxGeometry(2.4, 1.3, 1.3, 3, .08) },
+  cylinder: { name:'圆柱',   color:0xEF8A6A,
+              feat:'上下两个圆面一样大，<b>侧面是滑滑的曲面</b>',
+              life:'罐头、水杯、笔筒、卷纸',
+              say:'圆柱，上下两个圆面一样大，侧面滑滑的',
+              geo:() => new THREE.CylinderGeometry(.85, .85, 1.8, 40) },
+  sphere:   { name:'球',     color:0x8FBF6A,
+              feat:'圆圆的，<b>没有平平的面</b>，往哪都能滚',
+              life:'皮球、地球仪、汤圆、弹珠',
+              say:'球，圆圆的，往哪都能滚',
+              geo:() => new THREE.SphereGeometry(.95, 40, 28) },
+};
+const KEYS = Object.keys(SHAPES);
+
+/* ===================== 3D 场景(两个 Tab 共用一个) ===================== */
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setClearAlpha(0);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, .1, 200);
+scene.add(new THREE.HemisphereLight(0xfff6e8, 0x9aa5ad, .95));
+const sun = new THREE.DirectionalLight(0xfff2dc, 1.25);
+sun.position.set(4, 9, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left:-6, right:6, top:6, bottom:-6 });
+scene.add(sun);
+scene.add(new THREE.DirectionalLight(0xffffff, .30).translateX(-5).translateY(3).translateZ(-4));
+
+const controls = new THREE.OrbitControls(camera, cv);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.enablePan = false;
+controls.minDistance = 4; controls.maxDistance = 16;
+controls.minPolarAngle = .4; controls.maxPolarAngle = Math.PI * .62;   // 别转到地板底下,但能翻上来看看底面
+controls.target.set(0, .95, 0);
+
+let G = null;                       // 当前展示/出题的物件容器
+const hits = [];                    // 可点物件(练一练「认一认」用)
+function clearScene() {
+  if (G) { G.traverse(o => o.geometry && o.geometry.dispose()); scene.remove(G); }
+  G = new THREE.Group(); scene.add(G); hits.length = 0;
+}
+function mesh(key) {                 // 造一个图形
+  const s = SHAPES[key];
+  const m = new THREE.Mesh(s.geo(), new THREE.MeshStandardMaterial({
+    color: s.color, roughness: s.flat ? .9 : .55 }));
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+/* 地面影子,让图形"站"在地上而不是飘着。
+   注意要**每个物件各配一个** —— 共用一个的话,只有站在原点上的那个有影子,"认一认"排一排的三个里两个是飘着的 */
+function addDisc(x, z, r) {
+  const d = new THREE.Mesh(new THREE.CircleGeometry(r, 36),
+    new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:.07, depthWrite:false }));
+  d.rotation.x = -Math.PI / 2; d.position.set(x, .012, z); G.add(d);
+}
+
+/* ===================== Tab 一:看一看 ===================== */
+let showKey = 'cube', spin = true;
+function renderLook() {
+  const s = SHAPES[showKey];
+  $('cName').textContent = s.name;
+  $('cFeat').innerHTML = s.feat;
+  $('cLife').textContent = '生活中：' + s.life;
+  $('pick').innerHTML = KEYS.map(k =>
+    `<button data-k="${k}" class="${k === showKey ? 'on' : ''}">${SHAPES[k].name}</button>`).join('');
+  clearScene();
+  const m = mesh(showKey);
+  m.position.y = showKey === 'cube' ? .85 : showKey === 'cuboid' ? .65 : showKey === 'cylinder' ? .9 : .95;
+  G.add(m);
+  addDisc(0, 0, showKey === 'cuboid' ? 1.5 : 1.1);
+  controls.target.set(1.15, .9, 0);        // target 在图形右边 → 图形就显在画面左侧,右边让给知识卡
+  camReset(5.6, .95);
+  spin = true;
+}
+function pickShape(k) {
+  if (k === showKey) return;
+  showKey = k; renderLook();
+  const s = SHAPES[k];
+  say(`${s.say}`, true);
+}
+
+/* ===================== Tab 二:练一练 ===================== */
+/* 三组题,每组 3 题。题面都是"一年级能听懂的话",术语用 skill 术语表里的:
+   第几 / 从左数 / 左右各几个 / 中间 / 一共几个 */
+const QS = [
+  // ---- 认一认:3D 场景里摆几个图形,点出指定的那个 ----
+  { g:'认一认', t:'点一点：哪一个是圆柱？', mode:'3d',
+    items:['cube','sphere','cylinder'], answer:'cylinder' },
+  { g:'认一认', t:'点一点：哪一个是球？', mode:'3d',
+    items:['cylinder','cube','sphere'], answer:'sphere' },
+  { g:'认一认', t:'点一点：哪一个是长方体？', mode:'3d',
+    items:['sphere','cuboid','cube'], answer:'cuboid' },
+  // ---- 数一数:搭出方块图形,数一共几块 ----
+  { g:'数一数', t:'一共用了几块正方体？', mode:'count', build:[[0,0,0],[1,0,0],[0,0,1],[0,1,0]], n:4 },
+  { g:'数一数', t:'一共用了几块正方体？', mode:'count', build:[[0,0,0],[1,0,0],[0,0,1],[1,0,1],[0,1,0]], n:5 },
+  { g:'数一数', t:'一共用了几块正方体？', mode:'count',
+    build:[[0,0,0],[1,0,0],[0,0,1],[1,0,1],[0,1,0],[1,1,0],[0,1,1]], n:7 },
+  // ---- 排一排:序数(和游戏第 9 关同一条梯度) ----
+  { g:'排一排', t:'把绿色正方体摆在【第 三 个】格子里', mode:'slot', at:2, who:'绿' },
+  { g:'排一排', t:'把蓝色正方体摆在【从左数第 二 个】', mode:'slot', at:1, who:'蓝' },
+  { g:'排一排', t:'红色正方体的左边有 1 个格子、右边有 2 个，它摆在哪儿？', mode:'slot', at:1, who:'红' },
+];
+/* ---- 本页会念出口的每一句话。配音管线(配音/enumerate.js)从这里抽 ----
+   静态句直接列;带变量的(颜色、块数、图形名)在 voiceDynamic() 里枚举。 */
+const VOICE_STATIC = [
+  '拖一拖，把图形转起来看看',
+  '先点一个方块，再点格子',
+  '再想想，应该摆在哪个格子呢',
+  '答对啦',
+  '太厉害了，全部答完啦',
+  '声音打开啦',
+  ...QS.map(q => q.t),
+  ...Object.values(SHAPES).map(s => s.say),
+];
+function voiceDynamic() {
+  const out = new Set();
+  for (const s of Object.values(SHAPES)) out.add('正确答案是' + s.name);
+  for (const n of [4, 5, 7]) out.add('正确答案是' + n + ' 块');
+  for (const c of ['红', '黄', '绿', '蓝']) out.add(`要摆的是${c}色正方体哦`);
+  return [...out];
+}
+
+let qi = 0, qOk = 0, locked = false, sel = null;
+const CS = 1.6;                                   // 方块边长(和游戏一致)
+const SLOTC = [{n:'红',c:0xE0554F},{n:'黄',c:0xF2C14E},{n:'绿',c:0x64B45F},{n:'蓝',c:0x4A90D9}];
+
+function renderQuiz() {
+  locked = false; sel = null; spin = false;      // 出题时别自转,转着不好点
+  const q = QS[qi];
+  $('qbar').innerHTML = `<span class="tag">${q.g} · 第 ${qi % 3 + 1}/3 题</span>${q.t}`;
+  $('sAll').textContent = QS.length; $('sOk').textContent = qOk;
+  say(q.t, true);
+  $('opts').innerHTML = q.mode === 'count'
+    ? [...new Set([q.n - 1, q.n, q.n + 1])].filter(v => v > 0).sort((a, b) => a - b)
+        .map(v => `<button data-v="${v}">${v} 块</button>`).join('')
+    : '';
+
+  clearScene();
+  if (q.mode === '3d') {                          // 三个图形排一排,点出指定的那个
+    const cam = q.items.length;
+    q.items.forEach((k, i) => {
+      const m = mesh(k); m.userData.key = k;
+      const x = (i - (cam - 1) / 2) * 2.6;
+      m.position.set(x, k === 'cuboid' ? .65 : k === 'cube' ? .85 : .95, 0);
+      G.add(m); hits.push(m);   // 练习区不放接触阴影盘:网格/格子本身就是参照物,再糊一层灰斑更乱
+    });
+    controls.target.set(0, .9, 0);
+    camReset(9, .95);
+  } else if (q.mode === 'count') {                // 4×4 网格上搭好,数一共几块
+    const grid = new THREE.Mesh(new THREE.BoxGeometry(CS * 4, .08, CS * 4),
+      new THREE.MeshStandardMaterial({ color:0xEAF0F5, roughness:.95 }));
+    grid.position.y = -.04; grid.receiveShadow = true; G.add(grid);
+    q.build.forEach(([x, y, z]) => {
+      const m = new THREE.Mesh(new THREE.RoundedBoxGeometry(CS * .96, CS * .96, CS * .96, 2, .06),
+        new THREE.MeshStandardMaterial({ color:0xF2C14E, roughness:.55 }));
+      m.position.set((x - 1.5) * CS, CS / 2 + y * CS, (z - 1.5) * CS);
+      m.castShadow = m.receiveShadow = true; G.add(m);
+    });
+    controls.target.set(0, 1.6, 0);
+    camReset(13, .955, Math.PI / 4);              // 和游戏搭建关同一个等轴测角度
+  } else {                                        // 排一排:一格一个数字牌
+    const pads = [];
+    for (let i = 0; i < 4; i++) {
+      const x = (i - 1.5) * 2.4, z = 1.2;
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(CS * 1.25, .10, CS * 1.25),
+        new THREE.MeshStandardMaterial({ color:0xFFFFFF, roughness:.9 }));
+      pad.position.set(x, -.04, z); pad.userData.slot = i; G.add(pad);
+      const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 128;
+      const cx = cv2.getContext('2d');
+      cx.fillStyle = '#2F6FB0'; cx.font = 'bold 96px "Microsoft YaHei",sans-serif';
+      cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(i + 1, 64, 68);
+      const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv2), transparent: true }));
+      lab.rotation.x = -Math.PI / 2; lab.position.set(x, .06, z); G.add(lab);
+      pads.push(new THREE.Vector3(x, CS / 2, z));
+    }
+    // 待摆的方块:上面一排各色一个
+    SLOTC.forEach((col, i) => {
+      const m = new THREE.Mesh(new THREE.RoundedBoxGeometry(CS, CS, CS, 2, .07),
+        new THREE.MeshStandardMaterial({ color: col.c, roughness:.5 }));
+      m.castShadow = m.receiveShadow = true;
+      const g = new THREE.Group(); g.add(m);
+      g.position.set((i - 1.5) * 2.4, CS / 2, -2.2);
+      g.userData = { color: col, kind:'pool', home: g.position.clone() };
+      G.add(g); hits.push(g);
+    });
+    G.userData.pads = pads;
+    controls.target.set(0, 1.2, 0);
+    camReset(12, .85);
+  }
+  fit();
+}
+function camReset(r, phi, az = 0) {
+  const t = controls.target;
+  camera.position.set(t.x + r * Math.sin(phi) * Math.sin(az),
+                      t.y + r * Math.cos(phi),
+                      t.z + r * Math.sin(phi) * Math.cos(az));
+  controls.update();
+}
+
+/* ---- 点一下 ---- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+cv.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY, m:0 }; });
+cv.addEventListener('pointermove', e => {
+  if (down) { down.m += Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y); down.x = e.clientX; down.y = e.clientY; }
+});
+cv.addEventListener('pointerup', e => {
+  const d = down; down = null;
+  if (!d || d.m >= 6 || locked) return;
+  const r = cv.getBoundingClientRect();
+  ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  ray.setFromCamera(ptr, camera);
+  tap();
+});
+
+function tap() {
+  const q = QS[qi];
+  if ($('tab-quiz').classList.contains('on')) {
+    const hit = ray.intersectObjects(G.children, true)[0];
+    if (!hit) return;
+    let o = hit.object, root = o;
+    while (root.parent && root.parent !== G) root = root.parent;
+    if (q.mode === '3d' && o.userData.key) return judge(o.userData.key === q.answer, SHAPES[q.answer].name);
+    if (q.mode === 'slot') {
+      if (o.userData.slot !== undefined) {                 // 点格子:颜色和位置都得对
+        if (!sel) { toast('先点一个方块'); say('先点一个方块，再点格子'); return; }
+        const want = sel.userData.color.n, at = o.userData.slot;
+        if (want === q.who && at === q.at) {
+          sel.position.copy(G.userData.pads[at]); sel.userData.kind = 'slot'; sel = null;
+          judge(true, '');
+        } else {
+          toast(want !== q.who ? `要摆的是${q.who}色的哦` : '再想想：该摆在哪个格子？');
+          say(want !== q.who ? `要摆的是${q.who}色正方体哦` : '再想想，应该摆在哪个格子呢', true);
+        }
+        return;
+      }
+      if (root.userData && root.userData.kind === 'pool') { sel = root; highlight(root); }
+    }
+    return;
+  }
+  // 看一看:点图形没反应,靠下面的按钮切
+}
+function highlight(g) {
+  G.children.forEach(o => o.children[0] && o.children[0].material.emissive?.setHex(0x000000));
+  if (g) g.children[0].material.emissive = new THREE.Color(0x666600);
+}
+$('opts').onclick = e => {
+  const b = e.target.closest('button[data-v]'); if (!b || locked) return;
+  const q = QS[qi];
+  judge(+b.dataset.v === q.n, q.n + ' 块');
+  b.classList.add(+b.dataset.v === q.n ? 'ok' : 'no');
+};
+function judge(ok, truth) {
+  locked = true;
+  if (ok) {
+    qOk++; $('sOk').textContent = qOk;
+    toast('🎉 答对啦！', true); say('答对啦', true);
+    if (qi < QS.length - 1) setTimeout(() => { qi++; renderQuiz(); }, 1300);
+    else setTimeout(() => {
+      $('qbar').innerHTML = `🎉 全部答完啦！一共答对 <b>${qOk}</b> / ${QS.length} 题`;
+      $('opts').innerHTML = ''; clearScene(); say('太厉害了，全部答完啦', true);
+    }, 1300);
+  } else {
+    toast(`💡 再想想～ ${truth ? '正确答案是 ' + truth : ''}`);
+    say(`再想想。${truth ? '正确答案是' + truth : ''}`, true);
+    setTimeout(() => { locked = false; }, 1200);
+  }
+}
+
+/* ===================== Tab 切换 / 自适应 ===================== */
+function showTab(which) {
+  const look = which === 'look';
+  $('tab-look').classList.toggle('on', look);
+  $('tab-quiz').classList.toggle('on', !look);
+  $('look').classList.toggle('on', look);
+  $('quiz').classList.toggle('on', !look);
+  if (look) { showKey = 'cube'; renderLook(); say('拖一拖，把图形转起来看看'); }
+  else { qi = 0; qOk = 0; $('sOk').textContent = 0; renderQuiz(); }
+  fit();
+}
+$('pick').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) pickShape(b.dataset.k); };
+$('tab-look').onclick = () => showTab('look');
+$('tab-quiz').onclick = () => showTab('quiz');
+$('backBtn').onclick = () => { location.href = 'home.html'; };
+$('muteBtn').onclick = () => {
+  MUTED = !MUTED; localStorage.setItem('liti2_mute', MUTED ? '1' : '0');
+  $('muteBtn').textContent = MUTED ? '🔇 静音' : '🔊 声音';
+  if (MUTED) { _q.length = 0; if (_cur) _cur.pause(); _busy = false; _cur = null; }
+  else say('声音打开啦');
+};
+$('muteBtn').textContent = MUTED ? '🔇 静音' : '🔊 声音';
+
+function fit() {
+  const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+
+(function loop() {
+  requestAnimationFrame(loop);
+  if (spin && G) G.rotation.y += .004;            // 「看一看」慢慢自转,让小朋友看清立体感
+  controls.update();
+  renderer.render(scene, camera);
+})();
+fit();
+// ?tab=quiz 直接开「练一练」(截图/验收用)
+const _Q = new URLSearchParams(location.search);
+if (_Q.get('tab') === 'quiz') {
+  showTab('quiz');
+  // ?q=N 直接跳到第 N 题(验收后两组题用)
+  if (_Q.has('q')) { qi = Math.min(QS.length - 1, Math.max(0, (+_Q.get('q') || 1) - 1)); renderQuiz(); }
+} else renderLook();
+</script>
+</body>
+</html>
