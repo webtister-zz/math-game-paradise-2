@@ -284,14 +284,14 @@ document.getElementById('spm').addEventListener('click',function(e){if(e.target=
 var DATA3D=[
  {name:"交互式",icon:"🎓",p:"3D游戏/交互式/观察物体·互动课堂.html",d:"观察物体 · 互动课堂"},
  {name:"平面图形拼搭",icon:"🧩",p:"3D游戏/平面图形拼搭/游戏/index.html",d:"双人 PK · 拼图揭晓真迹"},
- {name:"排排队",icon:"🚸",p:"3D游戏/排排队/游戏/index.html",d:"几和第几 · 3D 校门口路队"},
- {name:"海底探秘找数",icon:"🐠",p:"3D游戏/海底探秘找数/游戏/index.html",d:"海底探险 · 找数字"},
+ {name:"排排队",icon:"🚸",p:"3D游戏/排排队/游戏/index.html",d:"几和第几 · 3D 校门口路队",gl:true},
+ {name:"海底探秘找数",icon:"🐠",p:"3D游戏/海底探秘找数/游戏/index.html",d:"海底探险 · 找数字",gl:true},
  {name:"涂色卡片",icon:"🎨",p:"3D游戏/涂色卡片/游戏/index.html",d:"山水涂色 · 一年级数学"},
  {name:"涂色游戏精致版",icon:"🖌️",p:"3D游戏/涂色游戏精致版/游戏/index.html",d:"国画涂色 · 一年级数学"},
- {name:"看见每一面",icon:"🏰",p:"3D游戏/看见每一面/web/index.html",d:"奇奇 · 观察城堡"},
- {name:"看见每一面·重制",icon:"👀",p:"3D游戏/看见每一面·重制/index.html",d:"观察物体 · 看见每一面"},
- {name:"立体图形",icon:"🔷",p:"3D游戏/立体图形/游戏/index.html",d:"寻找生活中的立体图形"},
- {name:"立体图形精致版",icon:"🏯",p:"3D游戏/立体图形精致版/游戏/home.html",d:"立体图形城堡 · 点塔进关"},
+ {name:"看见每一面",icon:"🏰",p:"3D游戏/看见每一面/web/index.html",d:"奇奇 · 观察城堡",gl:true},
+ {name:"看见每一面·重制",icon:"👀",p:"3D游戏/看见每一面·重制/index.html",d:"观察物体 · 看见每一面",gl:true},
+ {name:"立体图形",icon:"🔷",p:"3D游戏/立体图形/游戏/index.html",d:"寻找生活中的立体图形",gl:true},
+ {name:"立体图形精致版",icon:"🏯",p:"3D游戏/立体图形精致版/游戏/home.html",d:"立体图形城堡 · 点塔进关",gl:true},
  {name:"观察物体",icon:"📦",p:"3D游戏/观察物体/正方体视角演示.html",d:"正方体堆叠 · 多角度视角"}
 ];
 function show3d(){
@@ -300,8 +300,8 @@ function show3d(){
   document.querySelector('.sb').style.display='none';
   var h='<div class="g3d-head"><div class="g3d-title">🎮 3D 游戏试玩</div><button class="btn-back" onclick="back3d()">← 返回数学游戏</button></div>';
   h+='<div class="g3d">';
-  DATA3D.forEach(function(g){
-    h+='<div class="c3d" onclick="og3d(\''+eh(g.p)+'\',\''+eh(g.name)+'\')"><span class="i3">'+g.icon+'</span><div class="n3">'+g.name+'</div><div class="d3">'+g.d+'</div><span class="p3">▶ 开始试玩</span></div>';
+  DATA3D.forEach(function(g,i){
+    h+='<div class="c3d" onclick="og3d('+i+')"><span class="i3">'+g.icon+'</span><div class="n3">'+g.name+'</div><div class="d3">'+g.d+'</div><span class="p3">▶ 开始试玩</span></div>';
   });
   h+='</div>';
   document.getElementById('ca').innerHTML=h;
@@ -313,9 +313,20 @@ function back3d(){
   document.querySelector('.sb').style.display='';
   ru();
 }
-function og3d(f,t){
-  var m=document.getElementById('gm');document.getElementById('mt').textContent=t;
-  document.getElementById('gf').src=f;m.classList.add('open');document.body.style.overflow='hidden';
+function webglOK(){
+  try{
+    var c=document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl')||c.getContext('experimental-webgl')));
+  }catch(e){return false;}
+}
+function og3d(i){
+  var g=DATA3D[i];
+  if(g.gl && !webglOK()){
+    alert('当前浏览器不支持 WebGL（3D 渲染），无法运行「'+g.name+'」。\n\n请尝试：\n1. 换用 Chrome / Edge 等现代浏览器；\n2. 在教学大屏 / 一体机上开启「硬件加速」或「WebGL」选项。\n\n（2D 数学游戏不受影响，可正常游玩）');
+    return;
+  }
+  var m=document.getElementById('gm');document.getElementById('mt').textContent=g.name;
+  document.getElementById('gf').src=g.p;m.classList.add('open');document.body.style.overflow='hidden';
 }
 function ofull(){var s=document.getElementById('gf').src;if(s)window.open(s,'_blank');}
 init();

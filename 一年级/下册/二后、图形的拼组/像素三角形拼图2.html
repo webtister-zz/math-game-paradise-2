@@ -327,14 +327,28 @@
         ];
 
         // 三角形成像尺寸与网格间距（所有三角形均为尖头朝上）
-        const TRI_W = 20;   // 三角形宽
-        const TRI_H = 18;   // 三角形高
-        const STEP_X = 22;  // 横向间距
-        const STEP_Y = 20;  // 纵向间距
+        // 尺寸随关卡网格自适应：网格列/行越多，三角形越小，确保整幅图完整显示在 180px 画布内
+        let CELL = { w: 20, h: 18, stepX: 22, stepY: 20 };
+        let SNAP_DISTANCE = 20;
+
+        function setCellMetrics(levelData) {
+            const grid = levelData.grid;
+            const cols = grid[0].length;
+            const rows = grid.length;
+            const TARGET = 168; // 180px 画布内留边距
+            let stepX = Math.floor(TARGET / cols);
+            let stepY = Math.floor(TARGET / rows);
+            let step = Math.min(stepX, stepY);
+            step = Math.min(step, 22); // 小图不放大
+            step = Math.max(step, 12); // 大图最小可用尺寸
+            const w = step - 2;
+            const h = Math.round(w * 0.9);
+            CELL = { w: w, h: h, stepX: step, stepY: Math.round(step * 0.9) };
+            SNAP_DISTANCE = Math.max(12, w);
+        }
 
         let gameState = { isPlaying: false, currentLevel: 1, startTime: null, levelStartTime: null, timerInterval: null, levelWinner: null, players: { 1: { score: 0, totalTime: 0, levelsWon: 0 }, 2: { score: 0, totalTime: 0, levelsWon: 0 } } };
         let triangleCounters = { 1: 0, 2: 0 };
-        const SNAP_DISTANCE = 20;
 
         const PRAISES = [
             '太棒了！率先完成拼图！',
@@ -362,8 +376,8 @@
         function getGridMetrics(grid) {
             const rows = grid.length;
             const cols = grid[0].length;
-            const offsetX = Math.round((180 - (cols * STEP_X - (STEP_X - TRI_W))) / 2);
-            const offsetY = Math.round((180 - (rows * STEP_Y - (STEP_Y - TRI_H))) / 2);
+            const offsetX = Math.round((180 - (cols * CELL.stepX - (CELL.stepX - CELL.w))) / 2);
+            const offsetY = Math.round((180 - (rows * CELL.stepY - (CELL.stepY - CELL.h))) / 2);
             return { rows: rows, cols: cols, offsetX: offsetX, offsetY: offsetY };
         }
 
@@ -375,7 +389,7 @@
             for (let r = 0; r < grid.length; r++) {
                 for (let c = 0; c < grid[r].length; c++) {
                     const cell = document.createElement('div');
-                    cell.style.cssText = 'position:absolute;width:' + TRI_W + 'px;height:' + TRI_H + 'px;left:' + (m.offsetX + c * STEP_X) + 'px;top:' + (m.offsetY + r * STEP_Y) + 'px;';
+                    cell.style.cssText = 'position:absolute;width:' + CELL.w + 'px;height:' + CELL.h + 'px;left:' + (m.offsetX + c * CELL.stepX) + 'px;top:' + (m.offsetY + r * CELL.stepY) + 'px;';
                     if (grid[r][c]) {
                         cell.style.background = '#ff6b6b';
                         cell.style.clipPath = 'polygon(50% 0%, 0% 100%, 100% 100%)';
@@ -402,8 +416,10 @@
                         slot.dataset.row = r;
                         slot.dataset.col = c;
                         slot.dataset.placed = 'false';
-                        slot.style.left = (m.offsetX + c * STEP_X) + 'px';
-                        slot.style.top = (m.offsetY + r * STEP_Y) + 'px';
+                        slot.style.width = CELL.w + 'px';
+                        slot.style.height = CELL.h + 'px';
+                        slot.style.left = (m.offsetX + c * CELL.stepX) + 'px';
+                        slot.style.top = (m.offsetY + r * CELL.stepY) + 'px';
                         canvas.appendChild(slot);
                     }
                 }
@@ -416,6 +432,9 @@
             el.className = 'triangle-block';
             el.id = playerId + '-triangle-' + index;
             el.dataset.placed = 'false';
+            el.style.borderLeft = (CELL.w / 2) + 'px solid transparent';
+            el.style.borderRight = (CELL.w / 2) + 'px solid transparent';
+            el.style.borderBottom = CELL.h + 'px solid #ff6b6b';
             el.style.left = '20px';
             el.style.top = (canvas.offsetHeight - 100) + 'px';
             canvas.appendChild(el);
@@ -647,6 +666,7 @@
             gameState.levelWinner = null;
             document.getElementById('currentLevel').textContent = levelNum;
             const levelData = TRIANGLE_LEVELS[levelNum - 1];
+            setCellMetrics(levelData);
             initPlayerArea(1, levelData);
             initPlayerArea(2, levelData);
             gameState.levelStartTime = Date.now();
