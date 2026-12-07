@@ -58,12 +58,9 @@
         .level-select-hint { color: rgba(255,255,255,0.8); font-size: 14px; margin-bottom: 15px; }
         .btn { padding: 15px 50px; font-size: 20px; border: none; border-radius: 30px; cursor: pointer; transition: all 0.3s; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; box-shadow: 0 5px 20px rgba(245, 87, 108, 0.4); }
         .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(245, 87, 108, 0.5); }
-        .difficulty-selector { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
-        .difficulty-btn { padding: 16px 42px; font-size: 22px; font-weight: bold; border: 3px solid rgba(255,255,255,0.3); border-radius: 20px; cursor: pointer; transition: all 0.3s; color: #fff; background: rgba(255,255,255,0.12); font-family: inherit; box-shadow: 0 5px 18px rgba(0,0,0,0.25); }
-        .difficulty-btn:hover { transform: translateY(-3px); }
-        .difficulty-btn.easy.active { background: linear-gradient(135deg, #4CAF50, #8BC34A); border-color: #fff; box-shadow: 0 8px 26px rgba(76,175,80,0.5); }
-        .difficulty-btn.medium.active { background: linear-gradient(135deg, #FF9800, #F57C00); border-color: #fff; box-shadow: 0 8px 26px rgba(255,152,0,0.5); }
-        .difficulty-btn.hard.active { background: linear-gradient(135deg, #f5576c, #d32f2f); border-color: #fff; box-shadow: 0 8px 26px rgba(245,87,108,0.5); }
+        .difficulty-selector { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+        .difficulty-btn { padding: 15px 34px; font-size: 20px; font-weight: bold; border: 3px solid rgba(255,255,255,0.3); border-radius: 20px; cursor: pointer; transition: all 0.3s; color: #fff; background: rgba(255,255,255,0.12); font-family: inherit; box-shadow: 0 5px 18px rgba(0,0,0,0.25); }
+        .difficulty-btn:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.6); background: rgba(255,255,255,0.22); }
         .mode-selection { display: flex; flex-direction: column; gap: 10px; }
         .identify-mode { display: none; }
         .identify-mode.show { display: flex; flex-direction: column; height: 100vh; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
@@ -299,7 +296,7 @@
             <div class="winner-text" id="celebrationWinner">玩家 1 获胜！</div>
             <div class="celebration-stats">
                 <p>⏱️ 总用时: <span class="highlight" id="celebrationTime">00:00</span></p>
-                <p>✅ 完成关卡: <span class="highlight">30/30</span></p>
+                <p>✅ 完成关卡: <span class="highlight">50/50</span></p>
                 <p>📊 最终比分: <span class="highlight" id="celebrationScore">5 : 4</span></p>
             </div>
             <div class="btn-group">
@@ -309,24 +306,35 @@
         </div>
     </div>
 
+    <!-- 难度选择页 -->
     <div class="start-screen" id="startScreen">
         <h1>生活拼图大作战</h1>
-        <p>双人竞速拼图游戏<br>3档难度 · 30个关卡<br>拼出生活中的各种物品！</p>
+        <p>双人竞速拼图游戏<br>5档难度 · 50个关卡<br>选择难度进入关卡</p>
         <div class="difficulty-selector" id="difficultySelector">
-            <button class="difficulty-btn easy active" onclick="selectDifficulty(0)">🌱 简单</button>
-            <button class="difficulty-btn medium" onclick="selectDifficulty(1)">🌿 中等</button>
-            <button class="difficulty-btn hard" onclick="selectDifficulty(2)">🌳 稍难</button>
+            <button class="difficulty-btn" onclick="openDifficulty(0)">🌱 简单</button>
+            <button class="difficulty-btn" onclick="openDifficulty(1)">🌿 中等</button>
+            <button class="difficulty-btn" onclick="openDifficulty(2)">🌻 较难</button>
+            <button class="difficulty-btn" onclick="openDifficulty(3)">🔥 很难</button>
+            <button class="difficulty-btn" onclick="openDifficulty(4)">💎 非常难</button>
         </div>
-        <p class="level-select-hint" id="levelSelectHint">👇 点击下方关卡卡片选择起始关卡</p>
-        <div class="level-preview" id="levelPreview"></div>
         <div class="mode-selection" style="margin-bottom: 20px;">
-            <button class="btn" id="startPuzzleBtn" onclick="startGame('puzzle')" disabled>🧩 开始拼图模式</button>
             <button class="btn" onclick="startGame('identify')" style="margin: 5px; background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);">🔍 图形识别PK</button>
         </div>
     </div>
 
+    <!-- 关卡选择页（每个难度单独一页） -->
+    <div class="start-screen" id="levelScreen" style="display: none;">
+        <h1 id="levelScreenTitle">简单</h1>
+        <p class="level-select-hint">👇 点击下方关卡卡片选择起始关卡</p>
+        <div class="level-preview" id="levelPreview"></div>
+        <div class="mode-selection" style="margin-bottom: 20px;">
+            <button class="btn" id="startPuzzleBtn" onclick="startGame('puzzle')" disabled>🧩 开始拼图模式</button>
+            <button class="btn btn-secondary" onclick="backToDifficulty()">↩️ 返回难度</button>
+        </div>
+    </div>
+
     <div class="top-bar" id="topBar" style="display: none;">
-        <div class="level-display">关卡 <span id="currentLevel">1</span>/<span id="totalLevels">30</span></div>
+        <div class="level-display">关卡 <span id="currentLevel">1</span>/<span id="totalLevels">50</span></div>
         <div class="timer" id="timer">00:00</div>
         <div class="pause-btn" onclick="showPauseMenu()">⏸️ 暂停</div>
     </div>
@@ -405,7 +413,7 @@
             <div class="final-stats">
                 <p class="winner-name" id="finalWinnerName">🥇 玩家 1 获胜</p>
                 <p id="finalTime">⏱️ 总用时: 00:00</p>
-                <p id="finalLevels">✅ 完成关卡: 30/30</p>
+                <p id="finalLevels">✅ 完成关卡: 50/50</p>
                 <p id="finalScore" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.3);">📊 最终比分: 5 : 4</p>
             </div>
             <div class="btn-group">
@@ -462,7 +470,7 @@
     </div>
 
     <script>
-        // 关卡配置 - 3个难度梯度 × 10个主题图案（坐标均为左上角；三角形为尖头朝上）
+        // 关卡配置 - 5个难度梯度 × 10个主题图案（坐标均为左上角；三角形为尖头朝上）
         function R(x, y, w, h, c) { return { type: 'rect', color: c, w: w, h: h, x: x, y: y }; }
         function Sq(x, y, s, c) { return { type: 'square', color: c, size: s, x: x, y: y }; }
         function Ci(x, y, d, c) { return { type: 'circle', color: c, size: d, x: x, y: y }; }
@@ -576,14 +584,16 @@
             } }
         ];
 
-        // ===== 3 个难度梯度（简单 / 中等 / 稍难）=====
+        // ===== 5 个难度梯度（简单 / 中等 / 较难 / 很难 / 非常难）=====
         const DIFFICULTIES = [
             { name: '简单', stars: '★☆☆☆☆', detail: 0 },
-            { name: '中等', stars: '★★★☆☆', detail: 1 },
-            { name: '稍难', stars: '★★★★★', detail: 2 }
+            { name: '中等', stars: '★★☆☆☆', detail: 1 },
+            { name: '较难', stars: '★★★☆☆', detail: 2 },
+            { name: '很难', stars: '★★★★☆', detail: 3 },
+            { name: '非常难', stars: '★★★★★', detail: 4 }
         ];
 
-        // ===== 生成 30 个关卡（3 个难度 × 10 个主题）=====
+        // ===== 生成 50 个关卡（5 个难度 × 10 个主题）=====
         const LEVELS = [];
         DIFFICULTIES.forEach(function (tier) {
             THEMES.forEach(function (theme) {
@@ -662,29 +672,35 @@
         function buildLevelPreview() {
             var container = document.getElementById('levelPreview');
             if (!container) return;
-            var tier = DIFFICULTIES[currentDifficulty];
             var startLevel = currentDifficulty * THEMES.length + 1;
-            var h = '<div class="tier-group"><div class="tier-title"><span class="tier-stars">' + tier.stars + '</span> ' + tier.name + '</div><div class="tier-grid">';
+            var h = '<div class="tier-grid">';
             THEMES.forEach(function (theme, idx) {
                 var n = startLevel + idx;
                 var cnt = LEVELS[n - 1].shapes.length;
                 h += '<div class="level-card" data-level="' + n + '" onclick="selectLevel(' + n + ')"><div class="emoji">' + theme.emoji + '</div><div class="name">第' + n + '关 ' + theme.name + '</div><div class="level-num">' + cnt + ' 块</div></div>';
             });
-            h += '</div></div>';
+            h += '</div>';
             container.innerHTML = h;
         }
 
-        // ===== 切换难度 =====
-        function selectDifficulty(idx) {
+        // ===== 进入某个难度（切换到关卡选择页）=====
+        function openDifficulty(idx) {
             currentDifficulty = idx;
-            document.querySelectorAll('.difficulty-btn').forEach(function (b, i) {
-                b.classList.toggle('active', i === idx);
-            });
             gameState.selectedStartLevel = null;
             document.getElementById('startPuzzleBtn').disabled = true;
             document.getElementById('startPuzzleBtn').textContent = '🧩 开始拼图模式';
             document.querySelectorAll('.level-card').forEach(function (c) { c.classList.remove('selected'); });
+            var tier = DIFFICULTIES[idx];
+            document.getElementById('levelScreenTitle').textContent = tier.stars + ' ' + tier.name;
             buildLevelPreview();
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('levelScreen').style.display = 'flex';
+        }
+
+        // ===== 返回难度选择页 =====
+        function backToDifficulty() {
+            document.getElementById('levelScreen').style.display = 'none';
+            document.getElementById('startScreen').style.display = 'flex';
         }
 
         
@@ -1459,7 +1475,8 @@
         function startGame(mode) {
             gameState.gameMode = mode;
             document.getElementById('startScreen').style.display = 'none';
-            
+            document.getElementById('levelScreen').style.display = 'none';
+
             // 播放背景音乐
             playBackgroundMusic();
             
@@ -1769,6 +1786,7 @@
             document.getElementById('gameContainer').style.display = 'none';
             document.getElementById('topBar').style.display = 'none';
             document.getElementById('startScreen').style.display = 'flex';
+            document.getElementById('levelScreen').style.display = 'none';
             gameState.isPlaying = false;
             gameState.levelWinner = null;
             clearInterval(gameState.timerInterval);
@@ -1786,6 +1804,7 @@
             document.getElementById('identifyMode').classList.remove('show');
             document.getElementById('identifyResult').classList.remove('show');
             document.getElementById('startScreen').style.display = 'flex';
+            document.getElementById('levelScreen').style.display = 'none';
             document.getElementById('timer').textContent = '00:00';
             gameState.isPlaying = false;
             gameState.isPaused = false;
