@@ -487,124 +487,84 @@
             teal: '#00CED1', gold2: '#FFA500', pink2: '#FFB6C1', tan: '#A0522D'
         };
 
-        // 在圆周上均匀放置正方形
-        function ringSquares(cx, cy, r, n, size, colors, phase) {
-            var arr = [], i, a;
-            for (i = 0; i < n; i++) {
-                a = (phase || 0) + i * 2 * Math.PI / n;
-                arr.push(Sq(Math.round(cx + r * Math.cos(a) - size / 2), Math.round(cy + r * Math.sin(a) - size / 2), size, colors[i % colors.length]));
-            }
-            return arr;
-        }
-
-        // ===== 10 个主题图案构造器，detail 0~4 由简到繁 =====
-        const THEMES = [
-            { emoji: '🏠', name: '小房子', desc: '拼出温暖的小房子', build: function (d) {
-                var s = [Sq(60, 95, 60, COL.brown), Tr(55, 45, 70, COL.red), R(77, 120, 25, 35, COL.blue), Ci(120, 55, 25, COL.gold)];
-                if (d >= 1) { s.push(Ci(68, 105, 16, COL.sky), R(112, 48, 12, 28, COL.gray)); }
-                if (d >= 2) { s.push(Ci(108, 105, 16, COL.sky), Ov(18, 22, 48, 16, COL.white)); }
-                if (d >= 3) { s.push(R(18, 130, 8, 32, COL.brown), R(32, 130, 8, 32, COL.brown), R(46, 130, 8, 32, COL.brown)); }
-                if (d >= 4) { s.push(Ci(18, 148, 11, COL.pink), R(22, 156, 3, 22, COL.green), Ci(150, 148, 11, COL.pink), R(154, 156, 3, 22, COL.green), Sq(130, 150, 10, COL.gray)); }
-                return s;
-            } },
-            { emoji: '🌳', name: '小树木', desc: '拼出茂盛的小树', build: function (d) {
-                var s = [R(81, 110, 18, 50, COL.brown), Ci(60, 70, 42, COL.green)];
-                if (d >= 1) { s.push(Ci(90, 60, 38, COL.lgreen), Ci(107, 78, 34, COL.green)); }
-                if (d >= 2) { s.push(Ci(77, 88, 10, COL.orange), Ci(113, 95, 10, COL.orange), R(30, 156, 120, 6, COL.lgreen)); }
-                if (d >= 3) { s.push(Ci(140, 22, 20, COL.gold), Ci(70, 62, 9, COL.orange), Ci(100, 70, 9, COL.orange)); }
-                if (d >= 4) { s.push(Ov(20, 140, 40, 10, COL.lgreen), Ci(150, 150, 12, COL.pink), R(154, 158, 3, 18, COL.green), Ci(22, 30, 12, COL.sky)); }
-                return s;
-            } },
-            { emoji: '🚗', name: '小汽车', desc: '拼出开动的小汽车', build: function (d) {
-                var s = [R(47, 85, 85, 32, COL.orange), Ci(65, 112, 26, COL.black), Ci(105, 112, 26, COL.black)];
-                if (d >= 1) { s.push(R(62, 63, 38, 22, COL.sky), Ci(119, 95, 10, COL.gold)); }
-                if (d >= 2) { s.push(Ci(71, 118, 13, COL.white), Ci(111, 118, 13, COL.white), R(20, 142, 140, 6, COL.gray)); }
-                if (d >= 3) { s.push(R(102, 63, 20, 22, COL.sky), R(30, 120, 8, 6, COL.dgray)); }
-                if (d >= 4) { s.push(Ci(30, 30, 18, COL.gold), Ov(130, 20, 40, 12, COL.white), Ci(120, 150, 8, COL.orangeD)); }
-                return s;
-            } },
-            { emoji: '🐱', name: '小猫咪', desc: '拼出可爱的小猫', build: function (d) {
-                var s = [Ci(57, 75, 50, COL.gold2), Tr(65, 52, 26, COL.gold2), Tr(95, 52, 26, COL.gold2)];
-                if (d >= 1) { s.push(Ci(67, 85, 13, COL.white), Ci(90, 85, 13, COL.white), Ci(69, 87, 7, COL.black), Ci(92, 87, 7, COL.black)); }
-                if (d >= 2) { s.push(Ci(80, 105, 9, COL.pink), Ov(62, 125, 36, 24, COL.gold2)); }
-                if (d >= 3) { s.push(R(40, 100, 20, 3, COL.black), R(40, 110, 20, 3, COL.black), R(100, 100, 20, 3, COL.black), R(100, 110, 20, 3, COL.black)); }
-                if (d >= 4) { s.push(Ov(20, 128, 30, 10, COL.gold2), R(30, 145, 60, 5, COL.lgreen), Ci(150, 30, 16, COL.gold)); }
-                return s;
-            } },
-            { emoji: '🚀', name: '小火箭', desc: '拼出飞向太空的火箭', build: function (d) {
-                var s = [R(74, 50, 32, 60, COL.silver), Tr(74, 22, 32, COL.red)];
-                if (d >= 1) { s.push(Tr(62, 88, 24, COL.orange), Tr(94, 88, 24, COL.orange)); }
-                if (d >= 2) { s.push(Ci(82, 65, 16, COL.blue), R(72, 108, 7, 15, COL.gold), R(87, 110, 7, 14, COL.orangeD), R(102, 112, 7, 12, COL.redD)); }
-                if (d >= 3) { s.push(Ci(85, 68, 9, COL.sky), Sq(20, 30, 8, COL.gold), Sq(150, 50, 8, COL.gold), Sq(30, 140, 8, COL.white)); }
-                if (d >= 4) { s.push(R(80, 118, 5, 14, COL.gold), R(95, 120, 5, 12, COL.orangeD), Ci(140, 130, 14, COL.teal), Ci(25, 95, 10, COL.purple)); }
-                return s;
-            } },
-            { emoji: '🤖', name: '机器人', desc: '拼出机灵的机器人', build: function (d) {
-                var s = [R(66, 38, 48, 40, COL.silver), R(62, 82, 56, 48, COL.gray)];
-                if (d >= 1) { s.push(R(74, 45, 12, 9, COL.blue), R(94, 45, 12, 9, COL.blue), R(88, 25, 4, 12, COL.gray), Ci(88, 20, 8, COL.red)); }
-                if (d >= 2) { s.push(R(52, 45, 6, 18, COL.gray), R(122, 45, 6, 18, COL.gray), R(81, 58, 18, 4, COL.lgreen)); }
-                if (d >= 3) { s.push(R(70, 125, 15, 30, COL.navy), R(95, 125, 15, 30, COL.navy), R(45, 94, 15, 24, COL.gold), R(120, 94, 15, 24, COL.gold)); }
-                if (d >= 4) { s.push(Ci(52, 30, 8, COL.red), Ci(128, 30, 8, COL.red), R(84, 132, 12, 4, COL.gold), Sq(20, 40, 8, COL.teal), Sq(152, 60, 8, COL.teal)); }
-                return s;
-            } },
-            { emoji: '🏰', name: '梦幻城堡', desc: '拼出宏伟的城堡', build: function (d) {
-                var s = [R(30, 160, 120, 12, COL.gray), R(55, 90, 20, 70, COL.lgray), R(125, 90, 20, 70, COL.lgray)];
-                if (d >= 1) { s.push(R(70, 100, 60, 55, COL.lgray), Tr(62, 68, 26, COL.blue), Tr(132, 68, 26, COL.blue)); }
-                if (d >= 2) { s.push(Tr(100, 65, 40, COL.maroon), R(78, 108, 14, 18, COL.sky), R(108, 108, 14, 18, COL.sky)); }
-                if (d >= 3) { s.push(R(92, 130, 16, 25, COL.brown), R(87, 95, 26, 3, COL.gold), R(38, 130, 8, 30, COL.green), Ci(42, 118, 18, COL.lgreen)); }
-                if (d >= 4) { s.push(R(142, 130, 8, 30, COL.green), Ci(146, 118, 18, COL.lgreen), Ci(90, 30, 14, COL.gold), Sq(58, 40, 8, COL.gold), Sq(122, 40, 8, COL.gold)); }
-                return s;
-            } },
-            { emoji: '🎡', name: '摩天轮', desc: '拼出旋转的摩天轮', build: function (d) {
-                var cx = 90, cy = 72, r = 52;
-                var outerN = [8, 12, 16, 20, 24][d];
-                var s = ringSquares(cx, cy, r, outerN, 10, [COL.red, COL.maroon], 0);
-                s.push(R(30, 160, 120, 10, COL.dgray), R(84, 120, 12, 42, COL.brown), R(60, 142, 8, 20, COL.tan), R(112, 142, 8, 20, COL.tan));
-                s.push(Sq(84, 66, 12, '#2C3E50'));
-                if (d >= 2) { s = s.concat(ringSquares(cx, cy, 28, 8, 8, [COL.blue, COL.lgreen, COL.gold, COL.purple, COL.teal], 0.4)); }
-                if (d >= 3) { s.push(R(88, cy - r, 4, 20, COL.lgray), R(88, cy + r - 20, 4, 20, COL.lgray), R(cx - r, 70, 20, 4, COL.lgray), R(cx + r - 20, 70, 20, 4, COL.lgray)); }
-                if (d >= 4) { s = s.concat(ringSquares(cx, cy, r + 10, 8, 12, [COL.gold, COL.gold2, COL.orange, COL.pink, COL.teal, COL.purple, COL.lgreen, COL.red], 0.3)); }
-                return s;
-            } },
-            { emoji: '⛵', name: '小帆船', desc: '拼出扬帆的小船', build: function (d) {
-                var s = [R(45, 120, 90, 22, COL.brown), R(87, 45, 6, 75, COL.brown), Tr(93, 45, 55, COL.white)];
-                if (d >= 1) { s.push(Tr(93, 48, 40, COL.sky), R(93, 40, 20, 8, COL.red)); }
-                if (d >= 2) { s.push(Ov(18, 132, 50, 10, COL.sky), Ov(90, 140, 50, 10, COL.sky), Ci(142, 18, 24, COL.gold)); }
-                if (d >= 3) { s.push(Ov(55, 148, 46, 9, COL.blue), Ci(30, 30, 14, COL.white)); }
-                if (d >= 4) { s.push(Ov(120, 152, 46, 9, COL.blue), Ci(60, 20, 12, COL.white), Ci(40, 60, 6, COL.gold2)); }
-                return s;
-            } },
-            { emoji: '🌸', name: '小花朵', desc: '拼出绽放的花朵', build: function (d) {
-                var s = [R(88, 80, 6, 70, COL.green), Ci(78, 60, 20, COL.gold), Ci(48, 44, 18, COL.pink), Ci(95, 44, 18, COL.pink)];
-                if (d >= 1) { s.push(Ov(55, 105, 18, 10, COL.green), Ov(115, 105, 18, 10, COL.green), Ci(58, 74, 16, COL.pink2), Ci(105, 74, 16, COL.pink2)); }
-                if (d >= 2) { s.push(R(55, 150, 70, 25, COL.orange), Ci(78, 44, 15, COL.pink2), Ci(108, 55, 14, COL.pink)); }
-                if (d >= 3) { s.push(Ci(140, 25, 18, COL.gold), Ov(140, 90, 22, 12, COL.teal), Ov(154, 78, 14, 10, COL.teal)); }
-                if (d >= 4) { s.push(Ci(30, 35, 12, COL.sky), R(65, 162, 60, 4, COL.brown), Ci(20, 150, 10, COL.purple)); }
-                return s;
-            } }
+        // ===== 50 个独立拼图（5 档难度 × 10 个，t 为难度档位 0~4）=====
+        const PUZZLES = [
+            // ===== 第 1 档：简单（3~6 块）=====
+            { t: 0, emoji: '☀️', name: '太阳', shapes: [Ci(65, 65, 50, COL.gold), R(82, 25, 8, 18, COL.orange), R(82, 137, 8, 18, COL.orange), R(25, 82, 18, 8, COL.orange), R(137, 82, 18, 8, COL.orange)] },
+            { t: 0, emoji: '🌙', name: '月亮', shapes: [Ci(60, 50, 60, COL.gold), Ci(75, 65, 12, COL.gold2), Ci(95, 80, 8, COL.gold2), Ci(70, 90, 6, COL.gold2)] },
+            { t: 0, emoji: '🍎', name: '苹果', shapes: [Ci(65, 60, 50, COL.red), R(88, 35, 6, 22, COL.brown), Ov(72, 32, 24, 12, COL.green), Ci(78, 72, 10, COL.white)] },
+            { t: 0, emoji: '🎈', name: '气球', shapes: [Ov(60, 40, 60, 75, COL.red), Ci(72, 55, 12, COL.white), Tr(88, 112, 8, COL.red), R(89, 118, 3, 30, COL.dgray)] },
+            { t: 0, emoji: '🍦', name: '冰淇淋', shapes: [Tr(65, 75, 50, COL.tan), Ci(55, 35, 45, COL.pink), Ci(58, 38, 10, COL.pink2), Ci(100, 42, 8, COL.red)] },
+            { t: 0, emoji: '🍄', name: '蘑菇', shapes: [Ov(55, 55, 70, 45, COL.red), R(80, 95, 20, 45, COL.white), Ci(70, 62, 9, COL.white), Ci(95, 62, 9, COL.white), Ci(108, 68, 7, COL.white)] },
+            { t: 0, emoji: '🍭', name: '棒棒糖', shapes: [Ci(60, 50, 60, COL.red), Ci(70, 60, 14, COL.white), Ci(95, 70, 12, COL.pink), Ci(105, 55, 9, COL.white), R(88, 110, 6, 45, COL.white)] },
+            { t: 0, emoji: '☂️', name: '雨伞', shapes: [Tr(55, 35, 70, COL.blue), R(88, 100, 4, 40, COL.brown), R(70, 100, 40, 6, COL.blue), Ci(86, 138, 10, COL.brown)] },
+            { t: 0, emoji: '🎀', name: '蝴蝶结', shapes: [Tr(40, 55, 50, COL.pink), Tr(90, 55, 50, COL.pink), Ci(77, 75, 22, COL.red), R(42, 92, 96, 8, COL.pink2)] },
+            { t: 0, emoji: '🚩', name: '小旗', shapes: [R(55, 35, 6, 110, COL.brown), Tr(61, 35, 60, COL.red), Ci(115, 42, 10, COL.gold)] },
+            // ===== 第 2 档：中等（5~8 块）=====
+            { t: 1, emoji: '🛶', name: '小船', shapes: [Tr(85, 45, 45, COL.white), Tr(85, 50, 35, COL.red), R(86, 40, 5, 60, COL.brown), R(40, 98, 100, 26, COL.brown), Ov(20, 120, 50, 10, COL.sky), Ov(105, 122, 50, 10, COL.sky)] },
+            { t: 1, emoji: '🌀', name: '风车', shapes: [R(78, 70, 26, 70, COL.tan), R(72, 66, 38, 10, COL.brown), R(88, 56, 6, 50, COL.brown), R(60, 86, 56, 6, COL.brown), Ci(86, 72, 10, COL.gold), R(84, 120, 14, 20, COL.brown)] },
+            { t: 1, emoji: '⛄', name: '雪人', shapes: [Ci(55, 85, 60, COL.white), Ci(65, 45, 40, COL.white), R(68, 32, 34, 16, COL.black), Ci(78, 55, 6, COL.black), Ci(92, 55, 6, COL.black), Tr(80, 65, 12, COL.orange), Ci(55, 95, 8, COL.black), Ci(95, 95, 8, COL.black)] },
+            { t: 1, emoji: '🐟', name: '小鱼', shapes: [Ov(40, 70, 90, 45, COL.orange), Tr(128, 80, 28, COL.orangeD), Ci(55, 82, 10, COL.black), Ov(75, 75, 22, 12, COL.white), Ci(120, 82, 8, COL.white), Ci(100, 92, 6, COL.white), Ci(80, 96, 6, COL.white)] },
+            { t: 1, emoji: '💡', name: '台灯', shapes: [Tr(55, 45, 70, COL.gold), Ci(82, 58, 12, COL.white), R(88, 100, 5, 30, COL.brown), R(60, 128, 60, 10, COL.brown), R(130, 60, 4, 70, COL.gray), Ci(128, 132, 8, COL.gold)] },
+            { t: 1, emoji: '🌳', name: '小树', shapes: [Ci(60, 55, 60, COL.green), R(84, 110, 12, 40, COL.brown), Ci(60, 62, 14, COL.orange), Ci(100, 70, 12, COL.orange), R(30, 148, 120, 8, COL.lgreen)] },
+            { t: 1, emoji: '🌸', name: '花朵', shapes: [Ci(75, 65, 30, COL.gold), Ci(55, 45, 25, COL.pink), Ci(100, 45, 25, COL.pink), Ci(55, 90, 25, COL.pink), Ci(100, 90, 25, COL.pink), R(88, 95, 6, 55, COL.green), Ov(65, 130, 24, 12, COL.green)] },
+            { t: 1, emoji: '🏠', name: '小房子', shapes: [Sq(60, 95, 60, COL.brown), Tr(55, 45, 70, COL.red), R(77, 120, 25, 35, COL.blue), Ci(120, 55, 25, COL.gold), Ci(68, 105, 14, COL.sky)] },
+            { t: 1, emoji: '🎂', name: '蛋糕', shapes: [R(50, 95, 80, 45, COL.pink), R(50, 90, 80, 10, COL.white), R(68, 70, 6, 20, COL.red), Ci(68, 62, 8, COL.gold), R(100, 70, 6, 20, COL.blue), Ci(100, 62, 8, COL.gold)] },
+            { t: 1, emoji: '🐙', name: '章鱼', shapes: [Ci(55, 45, 70, COL.pink), Ci(65, 62, 10, COL.black), Ci(92, 62, 10, COL.black), R(45, 112, 10, 35, COL.pink), R(62, 112, 10, 35, COL.pink), R(79, 112, 10, 35, COL.pink), R(96, 112, 10, 35, COL.pink), R(113, 112, 10, 35, COL.pink)] },
+            // ===== 第 3 档：较难（7~9 块）=====
+            { t: 2, emoji: '🚗', name: '汽车', shapes: [R(40, 85, 100, 32, COL.red), R(55, 65, 40, 22, COL.sky), R(100, 65, 20, 22, COL.sky), Ci(60, 112, 28, COL.black), Ci(105, 112, 28, COL.black), Ci(66, 118, 14, COL.white), Ci(111, 118, 14, COL.white)] },
+            { t: 2, emoji: '✈️', name: '飞机', shapes: [Ov(45, 85, 90, 30, COL.silver), Tr(55, 60, 40, COL.silver), Tr(75, 45, 50, COL.silver), Ci(60, 95, 10, COL.sky), Ci(78, 95, 10, COL.sky), Ci(96, 95, 10, COL.sky), Ci(100, 88, 8, COL.red)] },
+            { t: 2, emoji: '🚢', name: '轮船', shapes: [R(35, 80, 110, 45, COL.navy), R(70, 55, 40, 25, COL.white), R(80, 45, 20, 12, COL.red), Ci(50, 92, 10, COL.sky), Ci(70, 92, 10, COL.sky), Ci(110, 92, 10, COL.sky), Ov(20, 120, 60, 10, COL.sky), Ov(100, 122, 60, 10, COL.sky)] },
+            { t: 2, emoji: '🚂', name: '火车', shapes: [R(50, 75, 80, 50, COL.red), R(45, 60, 60, 20, COL.black), R(110, 55, 20, 25, COL.dgray), Ci(70, 90, 14, COL.sky), Ci(55, 120, 24, COL.black), Ci(85, 120, 24, COL.black), Ci(112, 120, 24, COL.black), R(95, 95, 15, 15, COL.gold)] },
+            { t: 2, emoji: '🗼', name: '城堡塔', shapes: [R(60, 80, 60, 70, COL.lgray), Tr(55, 45, 70, COL.red), R(78, 95, 24, 20, COL.sky), R(78, 130, 24, 20, COL.brown), R(88, 20, 4, 26, COL.gray), Tr(90, 15, 14, COL.gold), R(70, 105, 12, 12, COL.sky), R(98, 105, 12, 12, COL.sky)] },
+            { t: 2, emoji: '🤖', name: '机器人头', shapes: [R(55, 55, 70, 60, COL.silver), R(68, 40, 4, 15, COL.gray), Ci(66, 32, 8, COL.red), R(68, 75, 16, 12, COL.blue), R(96, 75, 16, 12, COL.blue), R(75, 100, 30, 6, COL.dgray), R(60, 60, 10, 6, COL.gray), R(110, 60, 10, 6, COL.gray)] },
+            { t: 2, emoji: '🐱', name: '猫脸', shapes: [Ci(55, 60, 70, COL.gold2), Tr(62, 45, 28, COL.gold2), Tr(90, 45, 28, COL.gold2), Ci(70, 80, 12, COL.white), Ci(92, 80, 12, COL.white), Ci(72, 82, 6, COL.black), Ci(94, 82, 6, COL.black), Tr(84, 95, 12, COL.pink), R(70, 108, 40, 3, COL.black)] },
+            { t: 2, emoji: '🐧', name: '企鹅', shapes: [Ov(60, 45, 60, 85, COL.black), Ov(72, 80, 36, 50, COL.white), Tr(80, 35, 20, COL.orange), Ci(74, 60, 8, COL.white), Ci(88, 60, 8, COL.white), Ci(75, 60, 4, COL.black), Ci(89, 60, 4, COL.black), R(70, 128, 18, 10, COL.orange), R(95, 128, 18, 10, COL.orange)] },
+            { t: 2, emoji: '🐌', name: '蜗牛', shapes: [Ci(55, 50, 55, COL.orangeD), Ci(68, 60, 40, COL.gold2), Ci(78, 68, 25, COL.orangeD), R(80, 95, 60, 15, COL.gold2), Ci(60, 100, 8, COL.black), Tr(50, 98, 10, COL.gold2), Ci(65, 70, 8, COL.gold2), R(52, 95, 3, 12, COL.dgray)] },
+            { t: 2, emoji: '🦋', name: '蝴蝶', shapes: [R(88, 60, 6, 60, COL.black), Ci(55, 45, 35, COL.pink), Ci(100, 45, 35, COL.pink), Ci(50, 85, 30, COL.pink2), Ci(100, 85, 30, COL.pink2), Ci(62, 52, 12, COL.gold), Ci(108, 52, 12, COL.gold), R(88, 38, 3, 14, COL.black), R(88, 128, 3, 12, COL.black)] },
+            // ===== 第 4 档：很难（9~11 块）=====
+            { t: 3, emoji: '🦕', name: '恐龙', shapes: [Ov(35, 78, 95, 48, COL.green), Ci(122, 55, 34, COL.green), Ci(130, 62, 6, COL.black), Tr(20, 90, 28, COL.green), R(55, 112, 12, 28, COL.green), R(95, 112, 12, 28, COL.green), Tr(50, 70, 16, COL.lgreen), Tr(66, 64, 16, COL.lgreen), Tr(82, 60, 16, COL.lgreen), Tr(98, 60, 16, COL.lgreen), R(60, 90, 14, 10, COL.lgreen)] },
+            { t: 3, emoji: '🚚', name: '卡车', shapes: [R(35, 60, 70, 45, COL.orange), R(105, 55, 60, 50, COL.gold2), Ci(60, 105, 24, COL.black), Ci(125, 105, 24, COL.black), R(45, 68, 24, 20, COL.sky), R(110, 65, 40, 30, COL.lgray), Ci(66, 112, 10, COL.white), Ci(130, 112, 10, COL.white), R(115, 60, 20, 8, COL.red), R(75, 82, 20, 8, COL.dgray)] },
+            { t: 3, emoji: '🚁', name: '直升机', shapes: [Ov(55, 70, 70, 35, COL.silver), R(45, 55, 40, 18, COL.sky), R(90, 40, 6, 20, COL.dgray), R(60, 32, 60, 8, COL.dgray), R(125, 90, 20, 6, COL.dgray), Tr(145, 86, 16, COL.dgray), R(60, 105, 30, 6, COL.dgray), R(95, 105, 30, 6, COL.dgray), Ci(130, 82, 8, COL.red)] },
+            { t: 3, emoji: '🎄', name: '圣诞树', shapes: [Tr(30, 60, 120, COL.green), Tr(45, 35, 90, COL.lgreen), Tr(60, 10, 60, COL.green), R(80, 150, 20, 30, COL.brown), Ci(84, 8, 14, COL.gold), Ci(55, 80, 10, COL.red), Ci(100, 95, 10, COL.red), Ci(80, 55, 10, COL.gold), Ci(110, 70, 10, COL.gold), Ci(70, 110, 10, COL.red)] },
+            { t: 3, emoji: '🐱', name: '小猫', shapes: [Ci(70, 55, 45, COL.gold2), Tr(72, 35, 24, COL.gold2), Tr(95, 35, 24, COL.gold2), Ci(80, 62, 8, COL.black), Ci(98, 62, 8, COL.black), Tr(88, 70, 10, COL.pink), Ov(55, 95, 70, 40, COL.gold2), R(30, 95, 14, 50, COL.gold2), R(60, 130, 10, 25, COL.gold2), R(100, 130, 10, 25, COL.gold2)] },
+            { t: 3, emoji: '🐶', name: '小狗', shapes: [Ci(70, 60, 45, COL.brown), Ov(60, 40, 22, 34, COL.brown), Ov(100, 40, 22, 34, COL.brown), Ci(80, 66, 8, COL.black), Ci(98, 66, 8, COL.black), Ci(89, 76, 10, COL.black), Ov(55, 100, 70, 42, COL.brown), R(40, 98, 12, 48, COL.brown), R(60, 138, 10, 22, COL.brown), R(100, 138, 10, 22, COL.brown)] },
+            { t: 3, emoji: '⛵', name: '帆船', shapes: [R(60, 110, 60, 20, COL.brown), R(88, 45, 4, 65, COL.brown), Tr(92, 45, 40, COL.white), Tr(92, 60, 30, COL.sky), Tr(92, 25, 12, COL.red), Ov(25, 128, 45, 9, COL.sky), Ov(80, 132, 45, 9, COL.sky), Ov(130, 126, 40, 9, COL.sky), Ci(75, 122, 6, COL.white)] },
+            { t: 3, emoji: '⏰', name: '闹钟', shapes: [Ci(50, 45, 80, COL.silver), Ci(60, 55, 60, COL.white), R(75, 62, 6, 20, COL.black), R(95, 62, 6, 20, COL.black), Ci(70, 35, 16, COL.red), Ci(90, 35, 16, COL.red), R(66, 30, 10, 10, COL.silver), R(94, 30, 10, 10, COL.silver), R(75, 120, 10, 18, COL.silver), R(95, 120, 10, 18, COL.silver)] },
+            { t: 3, emoji: '🚀', name: '火箭', shapes: [R(70, 40, 40, 70, COL.silver), Tr(70, 15, 40, COL.red), Ci(82, 58, 16, COL.blue), Tr(68, 95, 22, COL.orange), Tr(92, 95, 22, COL.orange), R(82, 108, 16, 14, COL.gold), R(76, 120, 28, 10, COL.orangeD), Sq(60, 45, 8, COL.gold), Sq(112, 45, 8, COL.gold)] },
+            { t: 3, emoji: '🏰', name: '城堡', shapes: [R(35, 90, 30, 60, COL.lgray), R(115, 90, 30, 60, COL.lgray), R(55, 110, 70, 40, COL.lgray), Tr(30, 62, 40, COL.red), Tr(110, 62, 40, COL.red), R(78, 120, 24, 30, COL.brown), R(60, 120, 12, 18, COL.sky), R(108, 120, 12, 18, COL.sky), Tr(80, 85, 18, COL.blue)] },
+            // ===== 第 5 档：非常难（11~14 块）=====
+            { t: 4, emoji: '🏰', name: '大城堡', shapes: [R(30, 80, 24, 70, COL.lgray), R(126, 80, 24, 70, COL.lgray), R(52, 100, 76, 50, COL.lgray), Tr(24, 55, 36, COL.blue), Tr(120, 55, 36, COL.blue), Tr(70, 72, 40, COL.maroon), R(66, 92, 48, 58, COL.lgray), R(72, 130, 14, 20, COL.brown), R(96, 130, 14, 20, COL.brown), R(38, 100, 12, 16, COL.sky), R(130, 100, 12, 16, COL.sky), Tr(88, 48, 16, COL.gold), R(44, 70, 8, 12, COL.gray), R(128, 70, 8, 12, COL.gray)] },
+            { t: 4, emoji: '🎡', name: '摩天轮', shapes: [Ci(60, 40, 60, COL.dgray), Ci(66, 46, 48, COL.white), R(88, 50, 4, 40, COL.dgray), R(66, 70, 48, 4, COL.dgray), Sq(83, 64, 10, COL.red), Sq(70, 45, 10, COL.blue), Sq(100, 45, 10, COL.green), Sq(70, 85, 10, COL.gold), Sq(100, 85, 10, COL.purple), R(85, 108, 10, 42, COL.brown), R(68, 148, 44, 8, COL.dgray), Sq(60, 44, 8, COL.red), Sq(112, 76, 8, COL.red), Sq(60, 76, 8, COL.red)] },
+            { t: 4, emoji: '🤖', name: '机器人', shapes: [R(65, 30, 50, 42, COL.silver), R(72, 18, 6, 12, COL.gray), Ci(70, 10, 8, COL.red), R(74, 42, 14, 10, COL.blue), R(94, 42, 14, 10, COL.blue), R(80, 56, 20, 4, COL.dgray), R(55, 76, 70, 50, COL.gray), R(60, 82, 16, 24, COL.gold), R(25, 80, 24, 14, COL.silver), R(131, 80, 24, 14, COL.silver), R(60, 126, 16, 26, COL.navy), R(104, 126, 16, 26, COL.navy), R(58, 150, 20, 8, COL.dgray), R(102, 150, 20, 8, COL.dgray)] },
+            { t: 4, emoji: '🐉', name: '龙', shapes: [Ov(40, 75, 80, 45, COL.green), Ci(105, 50, 35, COL.green), Tr(135, 42, 24, COL.green), Ci(115, 55, 7, COL.black), Tr(75, 40, 30, COL.red), Tr(55, 30, 30, COL.red), R(50, 110, 12, 28, COL.green), R(90, 110, 12, 28, COL.green), Tr(20, 85, 26, COL.green), Tr(60, 68, 12, COL.lgreen), Tr(72, 66, 12, COL.lgreen), Tr(84, 64, 12, COL.lgreen), Ci(70, 85, 8, COL.gold)] },
+            { t: 4, emoji: '🎈', name: '热气球', shapes: [Ov(45, 30, 90, 100, COL.red), R(60, 30, 18, 100, COL.gold), R(84, 30, 18, 100, COL.blue), R(45, 30, 15, 100, COL.white), R(120, 30, 15, 100, COL.white), R(70, 130, 6, 16, COL.brown), R(90, 130, 6, 16, COL.brown), R(96, 130, 6, 16, COL.brown), R(64, 130, 6, 16, COL.brown), R(66, 146, 48, 22, COL.brown), R(72, 150, 36, 6, COL.gold2)] },
+            { t: 4, emoji: '⚓', name: '潜水艇', shapes: [Ov(30, 75, 120, 45, COL.navy), R(120, 60, 30, 18, COL.silver), R(128, 62, 14, 10, COL.sky), Ci(50, 90, 12, COL.sky), Ci(70, 90, 12, COL.sky), Ci(90, 90, 12, COL.sky), Ci(110, 90, 12, COL.sky), Tr(20, 88, 18, COL.silver), Ci(145, 82, 16, COL.red), R(42, 115, 60, 8, COL.dgray), Ci(135, 70, 8, COL.red)] },
+            { t: 4, emoji: '🎪', name: '游乐园', shapes: [Ci(40, 50, 45, COL.dgray), Ci(47, 57, 33, COL.white), R(60, 54, 4, 30, COL.dgray), R(48, 64, 30, 4, COL.dgray), Sq(50, 46, 9, COL.red), Sq(68, 66, 9, COL.blue), Sq(50, 70, 9, COL.gold), R(58, 84, 8, 30, COL.brown), Tr(95, 85, 50, COL.red), R(110, 133, 20, 15, COL.white), Tr(95, 80, 16, COL.gold), R(30, 150, 120, 8, COL.lgreen)] },
+            { t: 4, emoji: '🌆', name: '城市', shapes: [R(25, 90, 25, 60, COL.dgray), R(55, 70, 30, 80, COL.navy), R(90, 100, 25, 50, COL.gray), R(120, 60, 25, 90, COL.dgray), R(148, 95, 20, 55, COL.navy), Ci(62, 82, 8, COL.gold), Ci(75, 82, 8, COL.gold), Ci(62, 100, 8, COL.gold), Ci(128, 75, 8, COL.gold), Ci(128, 95, 8, COL.gold), Ci(35, 105, 8, COL.sky), Ci(155, 110, 8, COL.sky), Ci(85, 55, 20, COL.gold)] },
+            { t: 4, emoji: '🚀', name: '火箭发射', shapes: [R(70, 35, 40, 65, COL.silver), Tr(70, 10, 40, COL.red), Ci(82, 50, 15, COL.blue), Tr(68, 88, 20, COL.orange), Tr(92, 88, 20, COL.orange), R(80, 100, 20, 16, COL.gold), R(76, 114, 28, 12, COL.orangeD), R(72, 124, 36, 8, COL.redD), Ov(20, 140, 60, 14, COL.white), Ov(100, 145, 60, 14, COL.white), Ov(55, 148, 70, 12, COL.white), Sq(30, 30, 10, COL.gold), Sq(140, 40, 10, COL.gold), Sq(145, 15, 8, COL.gold)] },
+            { t: 4, emoji: '🌲', name: '森林', shapes: [Ci(45, 45, 55, COL.green), R(70, 95, 10, 35, COL.brown), Ci(105, 40, 60, COL.lgreen), R(130, 95, 12, 35, COL.brown), Ci(65, 100, 12, COL.orange), Ci(115, 60, 10, COL.orange), Ci(135, 30, 22, COL.gold), R(25, 135, 130, 10, COL.lgreen), Ci(80, 75, 8, COL.orange), Ci(50, 115, 9, COL.red), Ci(140, 120, 9, COL.red), R(95, 125, 4, 12, COL.green)] }
         ];
 
         // ===== 5 个难度梯度（简单 / 中等 / 较难 / 很难 / 非常难）=====
         const DIFFICULTIES = [
-            { name: '简单', stars: '★☆☆☆☆', detail: 0 },
-            { name: '中等', stars: '★★☆☆☆', detail: 1 },
-            { name: '较难', stars: '★★★☆☆', detail: 2 },
-            { name: '很难', stars: '★★★★☆', detail: 3 },
-            { name: '非常难', stars: '★★★★★', detail: 4 }
+            { name: '简单', stars: '★☆☆☆☆' },
+            { name: '中等', stars: '★★☆☆☆' },
+            { name: '较难', stars: '★★★☆☆' },
+            { name: '很难', stars: '★★★★☆' },
+            { name: '非常难', stars: '★★★★★' }
         ];
 
-        // ===== 生成 50 个关卡（5 个难度 × 10 个主题）=====
+        // ===== 生成 50 个关卡（5 个难度 × 10 个独立拼图）=====
         const LEVELS = [];
-        DIFFICULTIES.forEach(function (tier) {
-            THEMES.forEach(function (theme) {
-                LEVELS.push({
-                    id: LEVELS.length + 1,
-                    name: theme.name,
-                    desc: theme.desc,
-                    emoji: theme.emoji,
-                    tier: tier.name,
-                    shapes: theme.build(tier.detail)
-                });
+        PUZZLES.forEach(function (p) {
+            LEVELS.push({
+                id: LEVELS.length + 1,
+                name: p.name,
+                desc: '拼出' + p.name,
+                emoji: p.emoji,
+                tier: DIFFICULTIES[p.t].name,
+                shapes: p.shapes
             });
         });
 
@@ -684,13 +644,14 @@
         function buildLevelPreview() {
             var container = document.getElementById('levelPreview');
             if (!container) return;
-            var startLevel = currentDifficulty * THEMES.length + 1;
+            var startLevel = currentDifficulty * 10 + 1;
             var h = '<div class="tier-grid">';
-            THEMES.forEach(function (theme, idx) {
+            for (var idx = 0; idx < 10; idx++) {
                 var n = startLevel + idx;
-                var cnt = LEVELS[n - 1].shapes.length;
-                h += '<div class="level-card" data-level="' + n + '" onclick="selectLevel(' + n + ')"><div class="emoji">' + theme.emoji + '</div><div class="name">第' + n + '关 ' + theme.name + '</div><div class="level-num">' + cnt + ' 块</div></div>';
-            });
+                var puzzle = LEVELS[n - 1];
+                var cnt = puzzle.shapes.length;
+                h += '<div class="level-card" data-level="' + n + '" onclick="selectLevel(' + n + ')"><div class="emoji">' + puzzle.emoji + '</div><div class="name">第' + n + '关 ' + puzzle.name + '</div><div class="level-num">' + cnt + ' 块</div></div>';
+            }
             h += '</div>';
             container.innerHTML = h;
         }
