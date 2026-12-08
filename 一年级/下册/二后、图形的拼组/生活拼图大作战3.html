@@ -8,20 +8,20 @@
         * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; overflow-x: hidden; overflow-y: auto; }
         .game-container { display: flex; height: 100vh; }
-        .player-area { flex: 1; display: flex; flex-direction: column; padding: 15px; position: relative; }
+        .player-area { flex: 1; display: flex; flex-direction: column; padding: 10px; position: relative; min-width: 0; }
         .player-area.left { background: linear-gradient(135deg, rgba(102, 126, 234, 0.3) 0%, rgba(118, 75, 162, 0.3) 100%); border-right: 3px solid rgba(255, 255, 255, 0.3); }
         .player-area.right { background: linear-gradient(135deg, rgba(240, 147, 251, 0.3) 0%, rgba(245, 87, 108, 0.3) 100%); }
-        .player-header { text-align: center; color: white; margin-bottom: 10px; }
-        .player-header h2 { font-size: 22px; margin-bottom: 5px; }
-        .score { font-size: 28px; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
-        .level-info { background: rgba(255, 255, 255, 0.95); border-radius: 12px; padding: 10px 15px; margin-bottom: 10px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-        .level-info h3 { color: #667eea; font-size: 18px; margin-bottom: 5px; }
-        .level-info p { color: #666; font-size: 14px; }
-        .target-area { background: rgba(255, 255, 255, 0.95); border-radius: 12px; padding: 12px; margin-bottom: 10px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-        .target-area h3 { color: #333; margin-bottom: 8px; font-size: 14px; }
+        .player-header { text-align: center; color: white; margin-bottom: 6px; }
+        .player-header h2 { font-size: 20px; margin-bottom: 4px; }
+        .score { font-size: 24px; font-weight: bold; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .level-info { background: rgba(255, 255, 255, 0.95); border-radius: 10px; padding: 6px 12px; margin-bottom: 6px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .level-info h3 { color: #667eea; font-size: 16px; margin-bottom: 2px; }
+        .level-info p { color: #666; font-size: 12px; }
+        .target-area { background: rgba(255, 255, 255, 0.95); border-radius: 10px; padding: 8px; margin-bottom: 6px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .target-area h3 { color: #333; margin-bottom: 4px; font-size: 13px; }
         .target-canvas { width: 180px; height: 180px; margin: 0 auto; background: #f8f9fa; border-radius: 10px; position: relative; border: 2px dashed #ccc; }
-        .game-canvas { flex: 1; min-height: 300px; background: rgba(255, 255, 255, 0.95); border-radius: 12px; position: relative; overflow-y: auto; overflow-x: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-        .canvas-area { width: 180px; height: 180px; position: relative; margin: 0 auto; background: #f8f9fa; border-radius: 10px; }
+        .game-canvas { flex: 1; min-height: 170px; background: rgba(255, 255, 255, 0.95); border-radius: 12px; position: relative; overflow-y: auto; overflow-x: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .canvas-area { width: 100%; height: 180px; position: relative; margin: 0 auto; background: transparent; }
         .shape { position: absolute; cursor: grab; transition: transform 0.1s; user-select: none; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3)); z-index: 10; }
         .shape:active { cursor: grabbing; transform: scale(1.05); }
         .shape.dragging { z-index: 1000; opacity: 0.8; }
@@ -608,6 +608,18 @@
             });
         });
 
+        // ===== 响应式棋盘缩放：桌面端放大棋盘以填满空间并缩短拼块托盘，移动端保持 180px =====
+        const SCALE = (function () {
+            var w = window.innerWidth, h = window.innerHeight;
+            if (w < 620) return 1;                 // 移动端保持 180px
+            // 桌面端按可用高度放大棋盘（预留顶部信息 + 拼块托盘的空间），并限制在 1~1.444 倍
+            var board = Math.round((h - 340) / 2);
+            board = Math.max(180, Math.min(260, board));
+            return board / 180;
+        })();
+        const BOARD = Math.round(180 * SCALE);
+        let OFF = 0;   // 棋盘在画布内的水平居中偏移
+
         // ===== 图形识别PK 题目（独立模式）=====
         const IDENTIFY_ITEMS = [
             { name: '图案1', shapes: [
@@ -1111,29 +1123,29 @@
             }
             if (shape.type === 'triangle') {
                 el.style.width = '0'; el.style.height = '0';
-                el.style.borderLeft = (shape.size/2) + 'px solid transparent';
-                el.style.borderRight = (shape.size/2) + 'px solid transparent';
-                el.style.borderBottom = (shape.size * 0.866) + 'px solid ' + shape.color;
+                el.style.borderLeft = (shape.size * SCALE / 2) + 'px solid transparent';
+                el.style.borderRight = (shape.size * SCALE / 2) + 'px solid transparent';
+                el.style.borderBottom = (shape.size * 0.866 * SCALE) + 'px solid ' + shape.color;
             } else if (shape.type === 'circle') {
-                el.style.width = shape.size + 'px'; el.style.height = shape.size + 'px';
+                el.style.width = (shape.size * SCALE) + 'px'; el.style.height = (shape.size * SCALE) + 'px';
                 el.style.background = shape.color; el.style.borderRadius = '50%';
             } else if (shape.type === 'oval') {
-                el.style.width = shape.w + 'px'; el.style.height = shape.h + 'px';
+                el.style.width = (shape.w * SCALE) + 'px'; el.style.height = (shape.h * SCALE) + 'px';
                 el.style.background = shape.color; el.style.borderRadius = '50%';
             } else if (shape.type === 'rect') {
-                el.style.width = shape.w + 'px'; el.style.height = shape.h + 'px';
+                el.style.width = (shape.w * SCALE) + 'px'; el.style.height = (shape.h * SCALE) + 'px';
                 el.style.background = shape.color; el.style.borderRadius = '4px';
                 if (shape.rotation) {
                     el.style.transform = 'rotate(' + shape.rotation + 'deg)';
                 }
             } else if (shape.type === 'square') {
-                el.style.width = shape.size + 'px'; el.style.height = shape.size + 'px';
+                el.style.width = (shape.size * SCALE) + 'px'; el.style.height = (shape.size * SCALE) + 'px';
                 el.style.background = shape.color; el.style.borderRadius = '4px';
             }
             if (isTarget) {
                 // 所有目标图形都使用左上角坐标
-                el.style.left = shape.x + 'px';
-                el.style.top = shape.y + 'px';
+                el.style.left = (shape.x * SCALE) + 'px';
+                el.style.top = (shape.y * SCALE) + 'px';
                 el.style.pointerEvents = 'none';
             } else {
                 // 可拖动图形的默认位置（会被initPlayerArea覆盖）
@@ -1151,9 +1163,9 @@
             let w, h, x, y;
             if (shape.type === 'triangle') {
                 // 三角形 - 使用左上角坐标
-                w = shape.size; h = shape.size * 0.866;
-                x = shape.x;
-                y = shape.y;
+                w = shape.size * SCALE; h = shape.size * 0.866 * SCALE;
+                x = OFF + shape.x * SCALE;
+                y = shape.y * SCALE;
                 el.style.width = w + 'px';
                 el.style.height = h + 'px';
                 el.style.background = 'transparent';
@@ -1162,21 +1174,21 @@
                 el.style.left = x + 'px';
                 el.style.top = y + 'px';
             } else if (shape.type === 'circle') {
-                w = h = shape.size; x = shape.x; y = shape.y;
+                w = h = shape.size * SCALE; x = OFF + shape.x * SCALE; y = shape.y * SCALE;
                 el.style.borderRadius = '50%';
                 el.style.left = x + 'px';
                 el.style.top = y + 'px';
                 el.style.width = w + 'px';
                 el.style.height = h + 'px';
             } else if (shape.type === 'oval') {
-                w = shape.w; h = shape.h; x = shape.x; y = shape.y;
+                w = shape.w * SCALE; h = shape.h * SCALE; x = OFF + shape.x * SCALE; y = shape.y * SCALE;
                 el.style.borderRadius = '50%';
                 el.style.left = x + 'px';
                 el.style.top = y + 'px';
                 el.style.width = w + 'px';
                 el.style.height = h + 'px';
             } else {
-                w = shape.w || shape.size; h = shape.h || shape.size; x = shape.x; y = shape.y;
+                w = (shape.w || shape.size) * SCALE; h = (shape.h || shape.size) * SCALE; x = OFF + shape.x * SCALE; y = shape.y * SCALE;
                 el.style.borderRadius = '4px';
                 el.style.left = x + 'px';
                 el.style.top = y + 'px';
@@ -1218,32 +1230,37 @@
         }
 
         function getShapeSize(shape) {
-            if (shape.type === 'triangle') return { w: shape.size, h: Math.round(shape.size * 0.866) };
-            if (shape.type === 'circle') return { w: shape.size, h: shape.size };
-            if (shape.type === 'oval') return { w: shape.w, h: shape.h };
-            if (shape.type === 'rect') return { w: shape.w, h: shape.h };
-            if (shape.type === 'square') return { w: shape.size, h: shape.size };
-            return { w: 30, h: 30 };
+            if (shape.type === 'triangle') return { w: shape.size * SCALE, h: Math.round(shape.size * 0.866 * SCALE) };
+            if (shape.type === 'circle') return { w: shape.size * SCALE, h: shape.size * SCALE };
+            if (shape.type === 'oval') return { w: shape.w * SCALE, h: shape.h * SCALE };
+            if (shape.type === 'rect') return { w: shape.w * SCALE, h: shape.h * SCALE };
+            if (shape.type === 'square') return { w: shape.size * SCALE, h: shape.size * SCALE };
+            return { w: 30 * SCALE, h: 30 * SCALE };
         }
 
         function initPlayerArea(playerId, levelData) {
             const shapes = levelData.shapes;
+            const canvas = document.getElementById('canvas' + playerId);
+            document.getElementById('targetCanvas' + playerId).style.width = BOARD + 'px';
+            document.getElementById('targetCanvas' + playerId).style.height = BOARD + 'px';
+            // 棋盘在画布内水平居中，拼块托盘铺满整个画布宽度
+            const canvasW = canvas.clientWidth || BOARD;
+            OFF = Math.max(0, Math.round((canvasW - BOARD) / 2));
             document.getElementById('levelName' + playerId).textContent = levelData.name;
             document.getElementById('levelDesc' + playerId).textContent = levelData.desc;
             renderTarget('targetCanvas' + playerId, shapes);
             renderTargetSlots('canvas' + playerId, shapes);
             const draggableShapes = generateDraggableShapes(playerId, shapes);
-            const canvas = document.getElementById('canvas' + playerId);
             // 清除旧图形
             canvas.querySelectorAll('.shape').forEach(el => el.remove());
 
             // 延迟一点执行，确保画布已经渲染
             setTimeout(() => {
-                const TARGET_H = 190;   // 目标区高度，源图形托盘排在其下方
+                const TARGET_H = BOARD + 10;   // 目标区高度，源图形托盘排在其下方
                 const padding = 8;
                 const gapX = 12;
                 const gapY = 12;
-                const maxX = 180 - padding;
+                const maxX = (canvas.clientWidth || BOARD) - padding;
                 let x = padding;
                 let y = TARGET_H + 6;
                 let rowH = 0;
@@ -1266,7 +1283,7 @@
                     x += s.w + gapX;
                     rowH = Math.max(rowH, s.h);
                 });
-                canvas.style.height = (y + rowH + 20) + 'px';
+                canvas.style.height = (y + rowH + 10) + 'px';
             }, 50);
 
             gameState.players[playerId].score = 0;
@@ -1385,16 +1402,16 @@
             let elWidth = elRect.width;
             let elHeight = elRect.height;
             if (shapeData.type === 'triangle') {
-                elWidth = shapeData.size;
-                elHeight = shapeData.size * 0.866;
+                elWidth = shapeData.size * SCALE;
+                elHeight = shapeData.size * 0.866 * SCALE;
             } else if (shapeData.type === 'circle') {
-                elWidth = elHeight = shapeData.size;
+                elWidth = elHeight = shapeData.size * SCALE;
             } else if (shapeData.type === 'oval') {
-                elWidth = shapeData.w;
-                elHeight = shapeData.h;
+                elWidth = shapeData.w * SCALE;
+                elHeight = shapeData.h * SCALE;
             } else {
-                elWidth = shapeData.w || shapeData.size;
-                elHeight = shapeData.h || shapeData.size;
+                elWidth = (shapeData.w || shapeData.size) * SCALE;
+                elHeight = (shapeData.h || shapeData.size) * SCALE;
             }
             const elCenterX = elRect.left + elWidth / 2;
             const elCenterY = elRect.top + elHeight / 2;
@@ -1411,19 +1428,19 @@
                 if (target.placed || target.type !== shapeData.type || target.color !== shapeData.color) continue;
                 
                 let targetX, targetY;
-                if (target.type === 'triangle') { 
+                if (target.type === 'triangle') {
                     // 三角形的中心点位置（基于左上角坐标）
-                    targetX = canvasRect.left + target.x + target.size / 2; 
-                    targetY = canvasRect.top + target.y + (target.size * 0.433); 
-                } else if (target.type === 'circle') { 
-                    targetX = canvasRect.left + target.x + target.size / 2; 
-                    targetY = canvasRect.top + target.y + target.size / 2; 
-                } else if (target.type === 'oval') { 
-                    targetX = canvasRect.left + target.x + target.w / 2; 
-                    targetY = canvasRect.top + target.y + target.h / 2; 
-                } else { 
-                    targetX = canvasRect.left + target.x + (target.w || target.size) / 2; 
-                    targetY = canvasRect.top + target.y + (target.h || target.size) / 2; 
+                    targetX = canvasRect.left + OFF + target.x * SCALE + target.size * SCALE / 2;
+                    targetY = canvasRect.top + target.y * SCALE + (target.size * 0.433 * SCALE);
+                } else if (target.type === 'circle') {
+                    targetX = canvasRect.left + OFF + target.x * SCALE + target.size * SCALE / 2;
+                    targetY = canvasRect.top + target.y * SCALE + target.size * SCALE / 2;
+                } else if (target.type === 'oval') {
+                    targetX = canvasRect.left + OFF + target.x * SCALE + target.w * SCALE / 2;
+                    targetY = canvasRect.top + target.y * SCALE + target.h * SCALE / 2;
+                } else {
+                    targetX = canvasRect.left + OFF + target.x * SCALE + (target.w || target.size) * SCALE / 2;
+                    targetY = canvasRect.top + target.y * SCALE + (target.h || target.size) * SCALE / 2;
                 }
                 
                 const distance = Math.sqrt(Math.pow(elCenterX - targetX, 2) + Math.pow(elCenterY - targetY, 2));
@@ -1439,8 +1456,8 @@
             const snapThreshold = Math.max(SNAP_DISTANCE, Math.min(elWidth, elHeight) * 0.75);
             if (closestTarget && closestDistance < snapThreshold) {
                 // 精确对齐到目标位置 - 所有类型都使用左上角坐标
-                el.style.left = closestTarget.x + 'px';
-                el.style.top = closestTarget.y + 'px';
+                el.style.left = OFF + closestTarget.x * SCALE + 'px';
+                el.style.top = closestTarget.y * SCALE + 'px';
                 // 如果有旋转，保持旋转
                 if (closestTarget.rotation) {
                     el.style.transform = 'rotate(' + closestTarget.rotation + 'deg)';
