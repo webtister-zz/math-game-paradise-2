@@ -470,11 +470,11 @@
     </div>
 
     <script>
-        // 关卡配置 - 5个难度梯度 × 10个主题图案（坐标均为左上角；三角形为尖头朝上）
+        // 关卡配置 - 5个难度梯度 × 10个主题图案（坐标均为左上角；三角形默认尖头朝上，传 'down' 翻转为尖头朝下）
         function R(x, y, w, h, c) { return { type: 'rect', color: c, w: w, h: h, x: x, y: y }; }
         function Sq(x, y, s, c) { return { type: 'square', color: c, size: s, x: x, y: y }; }
         function Ci(x, y, d, c) { return { type: 'circle', color: c, size: d, x: x, y: y }; }
-        function Tr(x, y, s, c) { return { type: 'triangle', color: c, size: s, x: x, y: y }; }
+        function Tr(x, y, s, c, dir) { return { type: 'triangle', color: c, size: s, x: x, y: y, dir: dir }; }
         function Ov(x, y, w, h, c) { return { type: 'oval', color: c, w: w, h: h, x: x, y: y }; }
 
         // 常用颜色
@@ -494,12 +494,12 @@
             { t: 0, emoji: '🌙', name: '月亮', shapes: [Ci(60, 50, 60, COL.gold), Ci(75, 65, 12, COL.gold2), Ci(95, 80, 8, COL.gold2), Ci(70, 90, 6, COL.gold2)] },
             { t: 0, emoji: '🍎', name: '苹果', shapes: [Ci(65, 60, 50, COL.red), R(88, 35, 6, 22, COL.brown), Ov(72, 32, 24, 12, COL.green), Ci(78, 72, 10, COL.white)] },
             { t: 0, emoji: '🎈', name: '气球', shapes: [Ov(60, 40, 60, 75, COL.red), Ci(72, 55, 12, COL.white), Tr(88, 112, 8, COL.red), R(89, 118, 3, 30, COL.dgray)] },
-            { t: 0, emoji: '🍦', name: '冰淇淋', shapes: [Tr(65, 75, 50, COL.tan), Ci(55, 35, 45, COL.pink), Ci(58, 38, 10, COL.pink2), Ci(100, 42, 8, COL.red)] },
+            { t: 0, emoji: '🍦', name: '冰淇淋', shapes: [Tr(65, 75, 50, COL.tan, 'down'), Ci(55, 35, 45, COL.pink), Ci(58, 38, 10, COL.pink2), Ci(100, 42, 8, COL.red)] },
             { t: 0, emoji: '🍄', name: '蘑菇', shapes: [Ov(55, 55, 70, 45, COL.red), R(80, 95, 20, 45, COL.white), Ci(70, 62, 9, COL.white), Ci(95, 62, 9, COL.white), Ci(108, 68, 7, COL.white)] },
             { t: 0, emoji: '🍭', name: '棒棒糖', shapes: [Ci(60, 50, 60, COL.red), Ci(70, 60, 14, COL.white), Ci(95, 70, 12, COL.pink), Ci(105, 55, 9, COL.white), R(88, 110, 6, 45, COL.white)] },
             { t: 0, emoji: '☂️', name: '雨伞', shapes: [Tr(55, 35, 70, COL.blue), R(88, 100, 4, 40, COL.brown), R(70, 100, 40, 6, COL.blue), Ci(86, 138, 10, COL.brown)] },
             { t: 0, emoji: '🎀', name: '蝴蝶结', shapes: [Tr(40, 55, 50, COL.pink), Tr(90, 55, 50, COL.pink), Ci(77, 75, 22, COL.red), R(42, 92, 96, 8, COL.pink2)] },
-            { t: 0, emoji: '🚩', name: '小旗', shapes: [R(55, 35, 6, 110, COL.brown), Tr(61, 35, 60, COL.red), Ci(115, 42, 10, COL.gold)] },
+            { t: 0, emoji: '🚩', name: '小旗', shapes: [R(55, 35, 6, 110, COL.brown), Tr(61, 35, 60, COL.red), Ci(52, 28, 10, COL.gold)] },
             // ===== 第 2 档：中等（5~8 块）=====
             { t: 1, emoji: '🛶', name: '小船', shapes: [Tr(85, 45, 45, COL.white), Tr(85, 50, 35, COL.red), R(86, 40, 5, 60, COL.brown), R(40, 98, 100, 26, COL.brown), Ov(20, 120, 50, 10, COL.sky), Ov(105, 122, 50, 10, COL.sky)] },
             { t: 1, emoji: '🌀', name: '风车', shapes: [R(78, 70, 26, 70, COL.tan), R(72, 66, 38, 10, COL.brown), R(88, 56, 6, 50, COL.brown), R(60, 86, 56, 6, COL.brown), Ci(86, 72, 10, COL.gold), R(84, 120, 14, 20, COL.brown)] },
@@ -521,7 +521,7 @@
             { t: 2, emoji: '🐱', name: '猫脸', shapes: [Ci(55, 60, 70, COL.gold2), Tr(62, 45, 28, COL.gold2), Tr(90, 45, 28, COL.gold2), Ci(70, 80, 12, COL.white), Ci(92, 80, 12, COL.white), Ci(72, 82, 6, COL.black), Ci(94, 82, 6, COL.black), Tr(84, 95, 12, COL.pink), R(70, 108, 40, 3, COL.black)] },
             { t: 2, emoji: '🐧', name: '企鹅', shapes: [Ov(60, 45, 60, 85, COL.black), Ov(72, 80, 36, 50, COL.white), Tr(80, 35, 20, COL.orange), Ci(74, 60, 8, COL.white), Ci(88, 60, 8, COL.white), Ci(75, 60, 4, COL.black), Ci(89, 60, 4, COL.black), R(70, 128, 18, 10, COL.orange), R(95, 128, 18, 10, COL.orange)] },
             { t: 2, emoji: '🐌', name: '蜗牛', shapes: [Ci(55, 50, 55, COL.orangeD), Ci(68, 60, 40, COL.gold2), Ci(78, 68, 25, COL.orangeD), R(80, 95, 60, 15, COL.gold2), Ci(60, 100, 8, COL.black), Tr(50, 98, 10, COL.gold2), Ci(65, 70, 8, COL.gold2), R(52, 95, 3, 12, COL.dgray)] },
-            { t: 2, emoji: '🦋', name: '蝴蝶', shapes: [R(88, 60, 6, 60, COL.black), Ci(55, 45, 35, COL.pink), Ci(100, 45, 35, COL.pink), Ci(50, 85, 30, COL.pink2), Ci(100, 85, 30, COL.pink2), Ci(62, 52, 12, COL.gold), Ci(108, 52, 12, COL.gold), R(88, 38, 3, 14, COL.black), R(88, 128, 3, 12, COL.black)] },
+            { t: 2, emoji: '🦋', name: '蝴蝶', shapes: [R(88, 60, 6, 60, COL.black), Ci(53, 45, 35, COL.pink), Ci(94, 45, 35, COL.pink), Ci(58, 85, 30, COL.pink2), Ci(94, 85, 30, COL.pink2), Ci(64, 56, 12, COL.gold), Ci(105, 56, 12, COL.gold), R(88, 38, 3, 14, COL.black), R(88, 128, 3, 12, COL.black)] },
             // ===== 第 4 档：很难（9~11 块）=====
             { t: 3, emoji: '🦕', name: '恐龙', shapes: [Ov(35, 78, 95, 48, COL.green), Ci(122, 55, 34, COL.green), Ci(130, 62, 6, COL.black), Tr(20, 90, 28, COL.green), R(55, 112, 12, 28, COL.green), R(95, 112, 12, 28, COL.green), Tr(50, 70, 16, COL.lgreen), Tr(66, 64, 16, COL.lgreen), Tr(82, 60, 16, COL.lgreen), Tr(98, 60, 16, COL.lgreen), R(60, 90, 14, 10, COL.lgreen)] },
             { t: 3, emoji: '🚚', name: '卡车', shapes: [R(35, 60, 70, 45, COL.orange), R(105, 55, 60, 50, COL.gold2), Ci(60, 105, 24, COL.black), Ci(125, 105, 24, COL.black), R(45, 68, 24, 20, COL.sky), R(110, 65, 40, 30, COL.lgray), Ci(66, 112, 10, COL.white), Ci(130, 112, 10, COL.white), R(115, 60, 20, 8, COL.red), R(75, 82, 20, 8, COL.dgray)] },
@@ -1086,7 +1086,11 @@
                 el.style.width = '0'; el.style.height = '0';
                 el.style.borderLeft = (shape.size * SCALE / 2) + 'px solid transparent';
                 el.style.borderRight = (shape.size * SCALE / 2) + 'px solid transparent';
-                el.style.borderBottom = (shape.size * 0.866 * SCALE) + 'px solid ' + shape.color;
+                if (shape.dir === 'down') {
+                    el.style.borderTop = (shape.size * 0.866 * SCALE) + 'px solid ' + shape.color;
+                } else {
+                    el.style.borderBottom = (shape.size * 0.866 * SCALE) + 'px solid ' + shape.color;
+                }
             } else if (shape.type === 'circle') {
                 el.style.width = (shape.size * SCALE) + 'px'; el.style.height = (shape.size * SCALE) + 'px';
                 el.style.background = shape.color; el.style.borderRadius = '50%';
@@ -1131,7 +1135,8 @@
                 el.style.height = h + 'px';
                 el.style.background = 'transparent';
                 el.style.border = 'none';
-                el.innerHTML = '<svg width="' + w + '" height="' + h + '" style="position:absolute;left:0;top:0;"><polygon points="' + (w/2) + ',0 ' + w + ',' + h + ' 0,' + h + '" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="3" stroke-dasharray="5,5"/></svg>';
+                let pts = shape.dir === 'down' ? (w/2) + ',' + h + ' 0,0 ' + w + ',0' : (w/2) + ',0 ' + w + ',' + h + ' 0,' + h;
+                el.innerHTML = '<svg width="' + w + '" height="' + h + '" style="position:absolute;left:0;top:0;"><polygon points="' + pts + '" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="3" stroke-dasharray="5,5"/></svg>';
                 el.style.left = x + 'px';
                 el.style.top = y + 'px';
             } else if (shape.type === 'circle') {
