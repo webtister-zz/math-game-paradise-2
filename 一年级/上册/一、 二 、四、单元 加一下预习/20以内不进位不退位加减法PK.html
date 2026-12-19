@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>20以内不进位不退位加减法PK</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:linear-gradient(180deg,#1a1a2e,#16213e,#0f3460);min-height:100vh;overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff}
+
+.game-screen{width:100%;height:100vh;display:flex;flex-direction:column}
+
+.top-bar{display:flex;align-items:center;justify-content:center;padding:8px 12px;gap:10px;background:rgba(0,0,0,0.5);flex-shrink:0;flex-wrap:wrap;z-index:10}
+.top-bar h1{font-size:1.15em;background:linear-gradient(90deg,#FFD700,#FF6B6B,#4ECDC4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.module-badge{padding:4px 12px;border-radius:12px;font-size:0.75em;font-weight:bold;white-space:nowrap;background:rgba(0,150,136,0.3);color:#4DB6AC}
+.timer{font-size:1.5em;font-weight:bold;color:#FFD700;min-width:55px;text-align:center}
+.round-info{font-size:0.82em;color:#aaa;white-space:nowrap}
+
+.question-bar{text-align:center;padding:8px;background:rgba(255,255,255,0.04);flex-shrink:0;z-index:10}
+.question-text{font-size:1.3em;font-weight:bold;color:#fff;display:inline-block;padding:8px 24px;background:rgba(255,255,255,0.08);border-radius:20px;border:1px solid rgba(255,255,255,0.1)}
+
+.arena{flex:1;display:flex;position:relative;min-height:0;overflow:hidden}
+.player-zone{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.player-zone.red{background:linear-gradient(180deg,rgba(255,107,107,0.12),rgba(0,0,0,0.2));border-right:3px solid #FF6B6B}
+.player-zone.blue{background:linear-gradient(180deg,rgba(78,205,196,0.12),rgba(0,0,0,0.2));border-left:3px solid #4ECDC4}
+
+.pz-header{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;pointer-events:none}
+.pz-name{font-size:0.95em;font-weight:bold;padding:3px 12px;border-radius:10px;background:rgba(0,0,0,0.5)}
+.red .pz-name{color:#FF6B6B}
+.blue .pz-name{color:#4ECDC4}
+.pz-score{font-size:1.6em;font-weight:bold;padding:2px 10px;border-radius:10px;background:rgba(0,0,0,0.5)}
+.red .pz-score{color:#FF6B6B}
+.blue .pz-score{color:#4ECDC4}
+.pz-feedback{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.4em;font-weight:bold;z-index:6;pointer-events:none;transition:all 0.3s;opacity:0}
+.pz-feedback.show{opacity:1;animation:fbPop 0.8s ease-out forwards}
+@keyframes fbPop{0%{transform:translate(-50%,-50%)scale(0.5);opacity:0}30%{transform:translate(-50%,-50%)scale(1.3);opacity:1}100%{transform:translate(-50%,-50%)scale(1);opacity:0}}
+
+.falling-num{position:absolute;border-radius:50%;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:20;transition:outline 0.1s,box-shadow 0.1s,border-color 0.1s;animation:fallDown linear forwards;text-shadow:0 2px 10px rgba(0,0,0,0.6);border:4px solid rgba(255,255,255,0.5);pointer-events:auto;touch-action:manipulation;will-change:transform}
+.falling-num:hover{outline:5px solid #fff;outline-offset:4px;border-color:#FFD700;box-shadow:0 0 35px rgba(255,215,0,0.9);z-index:50}
+.falling-num:active{filter:brightness(1.4)}
+.falling-num.correct-pick{background:#10B981!important;border-color:#fff!important;animation:popBubble 0.5s ease-out forwards!important;z-index:60!important;pointer-events:none}
+.falling-num.wrong-pick{background:#EF4444!important;border-color:#fff!important;animation:shakeBubble 0.4s ease-out forwards!important;pointer-events:none}
+@keyframes fallDown{0%{transform:translateY(-130px);opacity:1}75%{opacity:1}100%{transform:translateY(calc(100vh));opacity:0.2}}
+@keyframes popBubble{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(0);opacity:0}}
+@keyframes shakeBubble{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-8px)}80%{transform:translateX(8px)}}
+
+.vs-badge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2.2em;font-weight:bold;z-index:10;text-shadow:0 0 30px rgba(255,215,0,0.8);pointer-events:none;animation:vsPulse 2s infinite}
+@keyframes vsPulse{0%,100%{opacity:0.5;transform:translate(-50%,-50%)scale(1)}50%{opacity:1;transform:translate(-50%,-50%)scale(1.15)}}
+
+.ready-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.3em;color:rgba(255,255,255,0.4);pointer-events:none;z-index:2}
+
+.bottom-bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;background:rgba(0,0,0,0.5);flex-shrink:0;flex-wrap:wrap;z-index:10}
+.ctrl-btn{padding:9px 20px;border-radius:20px;border:none;font-size:0.88em;font-weight:bold;cursor:pointer;font-family:inherit;transition:all 0.2s}
+.ctrl-btn.start{background:linear-gradient(135deg,#FFD700,#FF9800);color:#333}
+.ctrl-btn.home{background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.2)}
+.ctrl-btn.restart{background:linear-gradient(135deg,#FF6B6B,#ee5a5a);color:#fff}
+.ctrl-btn.music{background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.2)}
+.ctrl-btn:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(0,0,0,0.3)}
+
+.win-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column}
+.win-overlay.show{display:flex}
+.win-title{font-size:2.2em;font-weight:bold;margin-bottom:8px;animation:bounceIn 0.6s}
+.win-subtitle{font-size:1.1em;color:#ccc;margin-bottom:16px}
+.win-scores{display:flex;gap:36px;margin-bottom:18px}
+.win-player{text-align:center}
+.win-player .wscore{font-size:2.8em;font-weight:bold}
+.win-player.left-w .wscore{color:#FF6B6B}
+.win-player.right-w .wscore{color:#4ECDC4}
+@keyframes bounceIn{0%{transform:scale(0.3);opacity:0}50%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.win-btns{display:flex;gap:12px}
+.confetti{position:fixed;pointer-events:none;z-index:101;animation:fall linear forwards}
+@keyframes fall{0%{transform:translateY(-100px)rotate(0);opacity:1}100%{transform:translateY(105vh)rotate(720deg);opacity:0}}
+
+@media(max-width:700px){
+  .arena{flex-direction:column}
+  .player-zone.red{border-right:none;border-bottom:3px solid #FF6B6B}
+  .player-zone.blue{border-left:none;border-top:3px solid #4ECDC4}
+  .vs-badge{font-size:1.4em}
+  .question-text{font-size:1.1em}
+  .win-title{font-size:1.5em}
+}
+</style>
+</head>
+<body>
+
+<div class="game-screen" id="gameScreen">
+  <div class="top-bar">
+    <h1>20以内不进位不退位加减法 ⚔️</h1>
+    <span class="module-badge">不进位 · 不退位</span>
+    <span class="round-info">第 <span id="rn">1</span>/<span id="tr">10</span> 轮</span>
+    <span class="timer">⏱ <span id="tm">15</span>s</span>
+  </div>
+  <div class="question-bar">
+    <div class="question-text" id="question">准备开始...</div>
+  </div>
+  <div class="arena">
+    <div class="player-zone red" id="zone1">
+      <div class="pz-header"><span class="pz-name">🔴 红方</span><span class="pz-score" id="s1">0</span></div>
+      <div class="ready-text" id="ready1">准备...</div>
+      <div class="pz-feedback" id="fb1"></div>
+    </div>
+    <div class="vs-badge">⚡VS⚡</div>
+    <div class="player-zone blue" id="zone2">
+      <div class="pz-header"><span class="pz-name">🔵 蓝方</span><span class="pz-score" id="s2">0</span></div>
+      <div class="ready-text" id="ready2">准备...</div>
+      <div class="pz-feedback" id="fb2"></div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <button class="ctrl-btn start" id="btnStart" onclick="startGame()">⚔️ 开始对战</button>
+    <button class="ctrl-btn music" id="btnMusic" onclick="toggleMusic()">🔊 音乐</button>
+    <button class="ctrl-btn restart" onclick="restartGame()">🔄 重新开始</button>
+  </div>
+</div>
+
+<div class="win-overlay" id="winOverlay">
+  <div class="win-title" id="winTitle"></div>
+  <div class="win-subtitle" id="winSub"></div>
+  <div class="win-scores">
+    <div class="win-player left-w"><div style="color:#FF6B6B">🔴 红方</div><div class="wscore" id="ws1">0</div></div>
+    <div class="win-player right-w"><div style="color:#4ECDC4">🔵 蓝方</div><div class="wscore" id="ws2">0</div></div>
+  </div>
+  <div class="win-btns">
+    <button class="ctrl-btn restart" onclick="restartGame()" style="font-size:1.1em;padding:12px 28px">🔄 再来一局</button>
+    <button class="ctrl-btn home" onclick="goHome()" style="font-size:1.1em;padding:12px 28px">🏠 返回主页</button>
+  </div>
+</div>
+
+<script>
+// ============ 题库：20以内不进位不退位加减法 ============
+var QS=[
+  {q:'10+1=?', a:11}, {q:'10+2=?', a:12}, {q:'10+5=?', a:15}, {q:'10+9=?', a:19},
+  {q:'11+3=?', a:14}, {q:'11+6=?', a:17}, {q:'12+4=?', a:16}, {q:'12+7=?', a:19},
+  {q:'13+5=?', a:18}, {q:'14+5=?', a:19}, {q:'15+3=?', a:18}, {q:'16+3=?', a:19},
+  {q:'10+10=?', a:20},
+  {q:'15-3=?', a:12}, {q:'17-5=?', a:12}, {q:'18-6=?', a:12}, {q:'19-8=?', a:11},
+  {q:'14-2=?', a:12}, {q:'16-4=?', a:12}, {q:'18-3=?', a:15}, {q:'19-6=?', a:13},
+  {q:'20-10=?', a:10}, {q:'17-7=?', a:10}
+];
+
+var fQ=[], sc=[0,0], cr=0, tr=10, tm=15;
+var ti=null, go=false, ans=[false,false];
+var sk='pk_'+window.location.pathname.replace(/[\/\.\s]/g,'_').replace(/^_+|_+$/g,'');
+var musicOn=true, actx=null;
+var fallTimers=[[],[]];
+
+function sf(a){var r=a.slice();for(var i=r.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=r[i];r[i]=r[j];r[j]=t;}return r;}
+
+function initAudio(){if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();}}
+function playTone(f,d,ty,vol){if(!musicOn||!actx)return;try{var o=actx.createOscillator();var g=actx.createGain();o.type=ty||'sine';o.frequency.setValueAtTime(f,actx.currentTime);g.gain.setValueAtTime(vol||0.1,actx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d);o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d);}catch(e){}}
+function sfxCorrect(){playTone(523,0.12,'square',0.08);setTimeout(function(){playTone(659,0.12,'square',0.08);},80);setTimeout(function(){playTone(784,0.18,'square',0.08);},160);}
+function sfxWrong(){playTone(200,0.25,'sawtooth',0.06);}
+function sfxWin(){for(var i=0;i<5;i++){setTimeout(function(){playTone(523+Math.random()*500,0.18,'square',0.07);},i*130);}}
+function sfxTick(){playTone(800,0.04,'sine',0.04);}
+function toggleMusic(){initAudio();musicOn=!musicOn;document.getElementById('btnMusic').textContent=musicOn?'🔊 音乐':'🔇 静音';if(musicOn){playTone(440,0.1,'sine',0.05);}}
+
+function goHome(){top.location.href='../../../index.html';}
+
+function startGame(){
+  initAudio();
+  document.getElementById('btnStart').style.display='none';
+  fQ=sf(QS.slice()); tr=Math.min(10,fQ.length);
+  document.getElementById('tr').textContent=tr;
+  go=true; sc=[0,0]; cr=0; ans=[false,false];
+  document.getElementById('s1').textContent='0';
+  document.getElementById('s2').textContent='0';
+  document.getElementById('winOverlay').classList.remove('show');
+  document.getElementById('ready1').style.display='';
+  document.getElementById('ready2').style.display='';
+  clearAllFalling();
+  nextRound();
+}
+
+function nextRound(){
+  if(cr>=tr){endGame();return;}
+  ans=[false,false]; document.getElementById('rn').textContent=cr+1;
+  var q=fQ[cr];
+  document.getElementById('question').textContent='❓ '+q.q;
+  document.getElementById('ready1').style.display='none';
+  document.getElementById('ready2').style.display='none';
+  spawnFalling(1,q);
+  spawnFalling(2,q);
+  tm=15; document.getElementById('tm').textContent=tm;
+  clearInterval(ti);
+  ti=setInterval(function(){
+    tm--; document.getElementById('tm').textContent=tm;
+    if(tm<=5)sfxTick();
+    if(tm<=0){clearInterval(ti);timeUp();}
+  },1000);
+}
+
+function getDistractors(correctAns, count){
+  var pool=[];
+  for(var i=10;i<=20;i++){if(i!==correctAns)pool.push(i);}
+  pool=sf(pool);
+  return pool.slice(0,count);
+}
+
+function spawnFalling(pn, q){
+  clearFallingZone(pn);
+  var zone=document.getElementById('zone'+pn);
+  var correctAns=q.a;
+  var distractors=getDistractors(correctAns, 7);
+  var allNums=distractors.concat([correctAns]);
+  allNums=sf(allNums);
+  var zoneW=zone.clientWidth||500;
+  var zoneH=zone.clientHeight||500;
+  var colors=[
+    'linear-gradient(135deg,#FF6B6B,#ee5a5a)',
+    'linear-gradient(135deg,#4ECDC4,#44b8b0)',
+    'linear-gradient(135deg,#FFD93D,#f0c800)',
+    'linear-gradient(135deg,#6C5CE7,#5a4bd1)',
+    'linear-gradient(135deg,#FF9800,#F57C00)',
+    'linear-gradient(135deg,#66BB6A,#43A047)',
+    'linear-gradient(135deg,#42A5F5,#1E88E5)',
+    'linear-gradient(135deg,#EC407A,#D81B60)'
+  ];
+  var positions=[];
+  var cols=3, rows=3;
+  for(var r=0;r<rows;r++){
+    for(var c=0;c<cols;c++){
+      positions.push({
+        left: 8+(c*40)+(Math.random()-0.5)*12,
+        delay: r*0.9+c*1.6+Math.random()*0.5
+      });
+    }
+  }
+  positions=sf(positions);
+
+  for(var i=0;i<allNums.length;i++){
+    var num=allNums[i];
+    var pos=positions[i];
+    var el=document.createElement('div');
+    el.className='falling-num';
+    el.textContent=num;
+    el.setAttribute('data-num',num);
+    el.setAttribute('data-player',pn);
+    el.style.left=pos.left+'%';
+    var size=58+Math.floor(Math.random()*18);
+    el.style.width=size+'px';
+    el.style.height=size+'px';
+    el.style.fontSize=(size*0.48)+'px';
+    el.style.lineHeight=size+'px';
+    el.style.textAlign='center';
+    el.style.background=colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration=(5+Math.random()*4)+'s';
+    el.style.animationDelay=pos.delay+'s';
+    el.addEventListener('click',function(e){
+      e.stopPropagation(); e.preventDefault();
+      onNumberClick(pn, this, correctAns);
+    });
+    el.addEventListener('touchend',function(e){
+      e.stopPropagation(); e.preventDefault();
+      onNumberClick(pn, this, correctAns);
+    });
+    zone.appendChild(el);
+    var dur=parseFloat(el.style.animationDuration);
+    var del=parseFloat(el.style.animationDelay);
+    var removeDelay=(dur+del)*1000+600;
+    var tid=setTimeout(function(){
+      if(el.parentNode)el.parentNode.removeChild(el);
+    }, removeDelay);
+    if(!fallTimers[pn-1])fallTimers[pn-1]=[];
+    fallTimers[pn-1].push(tid);
+  }
+}
+
+function onNumberClick(pn, el, correctAns){
+  if(!go||ans[0]||ans[1])return;
+  var clickedNum=parseInt(el.getAttribute('data-num'));
+  var isCorrect=(clickedNum===correctAns);
+  if(isCorrect){
+    ans[pn-1]=true;
+    el.classList.add('correct-pick');
+    sc[pn-1]+=10;
+    document.getElementById('s'+pn).textContent=sc[pn-1];
+    showFeedback(pn,'✅ +10','#10B981');
+    sfxCorrect();
+    clearInterval(ti);
+    clearAllFalling();
+    cr++;
+    setTimeout(function(){nextRound();},800);
+  } else {
+    el.classList.add('wrong-pick');
+    sc[pn-1]=Math.max(0,sc[pn-1]-2);
+    document.getElementById('s'+pn).textContent=sc[pn-1];
+    showFeedback(pn,'-2','#EF4444');
+    sfxWrong();
+    setTimeout(function(){
+      if(el.parentNode)el.parentNode.removeChild(el);
+    },400);
+  }
+}
+
+function showFeedback(pn, text, color){
+  var fb=document.getElementById('fb'+pn);
+  fb.textContent=text; fb.style.color=color;
+  fb.classList.remove('show');
+  void fb.offsetWidth;
+  fb.classList.add('show');
+}
+
+function clearFallingZone(pn){
+  var zone=document.getElementById('zone'+pn);
+  var nums=zone.querySelectorAll('.falling-num');
+  nums.forEach(function(el){el.remove();});
+  if(fallTimers[pn-1]){
+    fallTimers[pn-1].forEach(function(t){clearTimeout(t);});
+    fallTimers[pn-1]=[];
+  }
+}
+
+function clearAllFalling(){
+  clearFallingZone(1); clearFallingZone(2);
+}
+
+function timeUp(){
+  for(var p=1;p<=2;p++){
+    if(!ans[p-1]){
+      clearFallingZone(p);
+      showFeedback(p,'⏰ 时间到！','#FF9800');
+    }
+  }
+  cr++; setTimeout(function(){nextRound();},1000);
+}
+
+function endGame(){
+  go=false; clearInterval(ti); clearAllFalling();
+  document.getElementById('winOverlay').classList.add('show');
+  document.getElementById('ws1').textContent=sc[0];
+  document.getElementById('ws2').textContent=sc[1];
+  if(sc[0]>sc[1]){
+    document.getElementById('winTitle').innerHTML='🔴 红方获胜！';
+    document.getElementById('winTitle').style.color='#FF6B6B';
+    document.getElementById('winSub').textContent='红方 '+sc[0]+' : '+sc[1]+' 蓝方';
+    sfxWin();
+  }else if(sc[1]>sc[0]){
+    document.getElementById('winTitle').innerHTML='🔵 蓝方获胜！';
+    document.getElementById('winTitle').style.color='#4ECDC4';
+    document.getElementById('winSub').textContent='蓝方 '+sc[1]+' : '+sc[0]+' 红方';
+    sfxWin();
+  }else{
+    document.getElementById('winTitle').innerHTML='🤝 平局！';
+    document.getElementById('winTitle').style.color='#FFD700';
+    document.getElementById('winSub').textContent='双方都是 '+sc[0]+' 分';
+    playTone(523,0.3,'sine',0.08);
+  }
+  spawnConfetti();
+  var best=parseInt(localStorage.getItem(sk)||'0');
+  var mx=Math.max(sc[0],sc[1]);
+  if(mx>best){localStorage.setItem(sk,mx);}
+}
+
+function spawnConfetti(){
+  var colors=['#FF6B6B','#4ECDC4','#FFD700','#FF9800','#6C5CE7','#66BB6A','#EC407A','#42A5F5'];
+  for(var i=0;i<50;i++){
+    var d=document.createElement('div');d.className='confetti';
+    d.style.left=Math.random()*100+'%';d.style.top=-(Math.random()*50+10)+'px';
+    d.style.width=(Math.random()*10+6)+'px';d.style.height=(Math.random()*10+6)+'px';
+    d.style.background=colors[Math.floor(Math.random()*colors.length)];
+    d.style.animationDuration=(Math.random()*2+2)+'s';d.style.animationDelay=Math.random()*1.2+'s';
+    d.style.borderRadius=Math.random()>0.5?'50%':'0';
+    document.body.appendChild(d);
+    setTimeout(function(){d.remove();},3500);
+  }
+}
+
+function restartGame(){
+  clearInterval(ti); go=false; sc=[0,0]; cr=0; ans=[false,false];
+  document.getElementById('s1').textContent='0';document.getElementById('s2').textContent='0';
+  document.getElementById('rn').textContent='1';document.getElementById('tm').textContent='15';
+  document.getElementById('winOverlay').classList.remove('show');
+  document.getElementById('btnStart').style.display='inline-block';
+  document.getElementById('question').textContent='准备开始...';
+  document.getElementById('ready1').style.display='';document.getElementById('ready2').style.display='';
+  clearAllFalling();
+  fQ=sf(QS.slice()); tr=Math.min(10,fQ.length);
+  document.getElementById('tr').textContent=tr;
+  var cf=document.querySelectorAll('.confetti');cf.forEach(function(c){c.remove();});
+}
+
+window.addEventListener('resize',function(){if(go)clearAllFalling();});
+</script>
+<a class="__home_btn__" href="../../../index.html" target="_top" title="返回主页" style="position:fixed;top:10px;left:10px;z-index:2147483647;display:inline-flex;align-items:center;gap:5px;padding:8px 15px;border-radius:22px;background:rgba(20,20,40,0.72);color:#fff;font-size:14px;font-weight:bold;cursor:pointer;text-decoration:none;font-family:'Microsoft YaHei',sans-serif;box-shadow:0 2px 12px rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.28);line-height:1">🏠 返回主页</a>
+</body>
+</html>
