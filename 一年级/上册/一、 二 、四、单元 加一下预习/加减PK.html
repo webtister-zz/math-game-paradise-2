@@ -21,6 +21,9 @@ body{font-family:'Microsoft YaHei',sans-serif;background:linear-gradient(180deg,
 .mod-btn:nth-child(3):hover{background:rgba(255,152,0,0.3);border-color:#FF9800}
 .mod-btn:nth-child(4):hover{background:rgba(156,39,176,0.3);border-color:#9C27B0}
 .mod-btn:nth-child(5):hover{background:rgba(244,67,54,0.3);border-color:#F44336}
+.mod-btn:nth-child(6):hover{background:rgba(255,215,0,0.3);border-color:#FFD700}
+.mod-btn:nth-child(7):hover{background:rgba(0,150,136,0.3);border-color:#009688}
+.mod-btn:nth-child(8):hover{background:rgba(233,30,99,0.3);border-color:#E91E63}
 .mod-btn .mod-icon{font-size:2em;display:block;margin-bottom:6px}
 .mod-btn .mod-label{font-size:1.1em}
 .mod-btn .mod-range{font-size:0.75em;color:rgba(255,255,255,0.45);margin-top:4px}
@@ -39,6 +42,9 @@ body{font-family:'Microsoft YaHei',sans-serif;background:linear-gradient(180deg,
 .module-badge.m3{background:rgba(255,152,0,0.3);color:#FFB74D}
 .module-badge.m4{background:rgba(156,39,176,0.3);color:#CE93D8}
 .module-badge.m5{background:rgba(244,67,54,0.3);color:#EF9A9A}
+.module-badge.m6{background:rgba(255,215,0,0.3);color:#FFD700}
+.module-badge.m7{background:rgba(0,150,136,0.3);color:#4DB6AC}
+.module-badge.m8{background:rgba(233,30,99,0.3);color:#F48FB1}
 .timer{font-size:1.5em;font-weight:bold;color:#FFD700;min-width:55px;text-align:center}
 .round-info{font-size:0.82em;color:#aaa;white-space:nowrap}
 
@@ -143,6 +149,21 @@ body{font-family:'Microsoft YaHei',sans-serif;background:linear-gradient(180deg,
       <span class="mod-label">连加连减混合</span>
       <span class="mod-range">综合运算 · 挑战王者</span>
     </button>
+    <button class="mod-btn" onclick="selectModule(6)">
+      <span class="mod-icon">🔟</span>
+      <span class="mod-label">10以内加减法</span>
+      <span class="mod-range">0~10 · 基础巩固</span>
+    </button>
+    <button class="mod-btn" onclick="selectModule(7)">
+      <span class="mod-icon">🎯</span>
+      <span class="mod-label">19以内不进位不退位</span>
+      <span class="mod-range">11~19 · 十加几 十几加减</span>
+    </button>
+    <button class="mod-btn" onclick="selectModule(8)">
+      <span class="mod-icon">🧠</span>
+      <span class="mod-label">19以内进位退位（前测）</span>
+      <span class="mod-range">9加几 十几减几 · 挑战</span>
+    </button>
   </div>
   <button class="home-btn-top" onclick="goHome()">🏠 返回主页</button>
 </div>
@@ -240,6 +261,33 @@ var QBANK = {
       {q:'2+4+1=?', a:7}, {q:'7-3-1=?', a:3}, {q:'5+3-2=?', a:6}, {q:'4-1+3=?', a:6},
       {q:'6-3+2=?', a:5}, {q:'3+2-4=?', a:1}, {q:'8-5+3=?', a:6}
     ]
+  },
+  6: { // 10以内加减法
+    name: '10以内加减法', cls:'m6',
+    qs:[
+      {q:'2+3=?', a:5}, {q:'7-2=?', a:5}, {q:'4+4=?', a:8}, {q:'9-3=?', a:6},
+      {q:'1+6=?', a:7}, {q:'8-4=?', a:4}, {q:'3+5=?', a:8}, {q:'10-6=?', a:4},
+      {q:'5+2=?', a:7}, {q:'9-5=?', a:4}, {q:'6+3=?', a:9}, {q:'10-3=?', a:7},
+      {q:'2+7=?', a:9}, {q:'8-6=?', a:2}, {q:'4+5=?', a:9}
+    ]
+  },
+  7: { // 19以内不进位不退位
+    name: '19以内不进位不退位', cls:'m7',
+    qs:[
+      {q:'10+3=?', a:13}, {q:'12+4=?', a:16}, {q:'15-3=?', a:12}, {q:'17-5=?', a:12},
+      {q:'11+6=?', a:17}, {q:'14-2=?', a:12}, {q:'13+4=?', a:17}, {q:'18-6=?', a:12},
+      {q:'10+8=?', a:18}, {q:'16-3=?', a:13}, {q:'12+7=?', a:19}, {q:'19-8=?', a:11},
+      {q:'11+2=?', a:13}, {q:'15-4=?', a:11}, {q:'14+5=?', a:19}
+    ]
+  },
+  8: { // 19以内进位退位（前测）
+    name: '19以内进位退位（前测）', cls:'m8',
+    qs:[
+      {q:'9+5=?', a:14}, {q:'8+6=?', a:14}, {q:'7+5=?', a:12}, {q:'13-7=?', a:6},
+      {q:'15-8=?', a:7}, {q:'9+7=?', a:16}, {q:'6+8=?', a:14}, {q:'12-4=?', a:8},
+      {q:'16-9=?', a:7}, {q:'8+5=?', a:13}, {q:'14-6=?', a:8}, {q:'7+6=?', a:13},
+      {q:'11-3=?', a:8}, {q:'9+8=?', a:17}, {q:'13-5=?', a:8}
+    ]
   }
 };
 
@@ -325,6 +373,10 @@ function getDistractors(correctAns, count){
   else if(curMod===2){min=0;max=9;}
   else if(curMod===3){min=0;max=10;}
   else if(curMod===4){min=0;max=20;}
+  else if(curMod===5){min=0;max=9;}
+  else if(curMod===6){min=0;max=10;}
+  else if(curMod===7){min=10;max=19;}
+  else if(curMod===8){min=2;max=20;}
   else {min=0;max=9;}
   for(var i=min;i<=max;i++){if(i!==correctAns)pool.push(i);}
   // add more variety with numbers slightly outside range
